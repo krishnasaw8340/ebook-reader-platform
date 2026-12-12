@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, BookOpen, Clock, Coins, Layers, Lock, Play, Sparkles } from 'lucide-react';
+import { AlertTriangle, Bell, BellOff, Bookmark, BookOpen, Clock, Coins, Layers, Lock, Play, Sparkles, Star } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { seriesService } from '../../services/seriesService';
 import { chapterService } from '../../services/chapterService';
+import { libraryService } from '../../services/libraryService';
+import { useAuthStore } from '../../store/auth.store';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import type { Book, BookSeries, Chapter, SeriesStatus } from '../../types';
 import { formatSeriesStatus } from './SeriesList';
@@ -13,9 +15,22 @@ export const SeriesDetails: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
+  const { isAuthenticated } = useAuthStore();
   const [series, setSeries] = useState<BookSeries | null>(null);
   const [books, setBooks] = useState<Array<Book & { chapterCount: number }>>([]);
   const [chaptersByBook, setChaptersByBook] = useState<Record<string, Chapter[]>>({});
+  const [reviewsData, setReviewsData] = useState<{
+    averageRating: number;
+    reviewCount: number;
+    reviews: Array<{ id: string; rating: number; comment: string | null; createdAt: string }>;
+  }>({ averageRating: 0, reviewCount: 0, reviews: [] });
+  const [myRating, setMyRating] = useState(5);
+  const [myComment, setMyComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [isSeriesBookmarked, setIsSeriesBookmarked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +51,29 @@ export const SeriesDetails: React.FC = () => {
         setSeries(res.series);
         setBooks(res.books);
 
+        if (res.series?.id) {
+          void seriesService.recordView({ targetType: 'SERIES', seriesId: res.series.id });
+          if (isAuthenticated) {
+            libraryService
+              .getFollowing()
+              .then((list) => {
+                if (active) setIsFollowing(list.some((f) => f.seriesId === res.series.id));
+              })
+              .catch(() => {});
+            libraryService
+              .getBookmarks()
+              .then((list) => {
+                if (active) setIsSeriesBookmarked(list.some((b) => b.seriesId === res.series.id));
+              })
+              .catch(() => {});
+          }
+          seriesService
+            .getReviews(res.series.id)
+            .then((rev) => {
+              if (active && rev) setReviewsData(rev);
+            })
+            .catch(() => {});
+        }
         if (res.books.length > 0) {
           const entries = await Promise.all(
             res.books.map(async (b) => {
@@ -137,7 +175,7 @@ export const SeriesDetails: React.FC = () => {
 
             <div className={styles.statsRow}>
               <div className={styles.statPill}>
-                <BookOpen size={16} color="#ef4444" />
+                <BookOpen size={16} color="var(--color-primary)" />
                 <span>
                   <strong>{totalBooks}</strong> {totalBooks === 1 ? 'Published Book' : 'Published Books'}
                 </span>
@@ -154,6 +192,73 @@ export const SeriesDetails: React.FC = () => {
                   <span>Added {new Date(series.created_at).toLocaleDateString()}</span>
                 </div>
               )}
+              <button
+                type="button"
+                disabled={followBusy}
+                onClick={async () => {
+                  if (!isAuthenticated) {
+                    navigate('/login');
+                    return;
+                  }
+                  setFollowBusy(true);
+                  try {
+                    if (isFollowing) {
+                      await libraryService.unfollowSeries(series.id);
+                      setIsFollowing(false);
+                    } else {
+                      await libraryService.followSeries(series.id);
+                      setIsFollowing(true);
+                    }
+                  } finally {
+                    setFollowBusy(false);
+                  }
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-primary)',
+                  background: isFollowing ? 'var(--color-primary)' : 'transparent',
+                  color: isFollowing ? '#fff' : 'var(--color-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.86rem',
+                  cursor: 'pointer',
+                }}
+              >
+                {isFollowing ? <Bell size={15} /> : <BellOff size={15} />}
+                {isFollowing ? 'Following' : 'Follow Series'}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!isAuthenticated) {
+                    navigate('/login');
+                    return;
+                  }
+                  if (!isSeriesBookmarked) {
+                    await libraryService.addBookmark({ seriesId: series.id });
+                    setIsSeriesBookmarked(true);
+                  }
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.5rem 1rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontWeight: 600,
+                  fontSize: '0.86rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Bookmark size={15} fill={isSeriesBookmarked ? 'currentColor' : 'none'} />
+                {isSeriesBookmarked ? 'Bookmarked' : 'Bookmark'}
+              </button>
             </div>
           </div>
         </section>
@@ -250,6 +355,137 @@ export const SeriesDetails: React.FC = () => {
                   </div>
                 );
               })}
+            </div>
+          )}
+        </section>
+
+        {/* Reader Reviews */}
+        <section style={{ marginTop: '2.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+            <h2 className={styles.sectionHeading} style={{ margin: 0 }}>
+              Reader Reviews ({reviewsData.reviewCount})
+            </h2>
+            {reviewsData.reviewCount > 0 && (
+              <span className={styles.statPill}>
+                <Star size={14} fill="#F59E0B" color="#F59E0B" />
+                <strong>{reviewsData.averageRating.toFixed(1)}</strong> / 5
+              </span>
+            )}
+          </div>
+
+          <div className={styles.bookChaptersBox} style={{ marginBottom: '1rem' }}>
+            {isAuthenticated ? (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!series?.id) return;
+                  setSubmittingReview(true);
+                  setReviewError(null);
+                  try {
+                    await seriesService.submitReview(series.id, myRating, myComment);
+                    const updated = await seriesService.getReviews(series.id);
+                    setReviewsData(updated);
+                    setMyComment('');
+                  } catch (err: any) {
+                    setReviewError(err?.response?.data?.message || 'Could not submit review');
+                  } finally {
+                    setSubmittingReview(false);
+                  }
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-secondary)' }}>Your Rating:</span>
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setMyRating(star)}
+                      aria-label={`Rate ${star} stars`}
+                      style={{
+                        background: 'transparent',
+                        border: 'none',
+                        cursor: 'pointer',
+                        padding: '2px',
+                        color: star <= myRating ? '#F59E0B' : 'var(--color-text-muted)',
+                      }}
+                    >
+                      <Star size={18} fill={star <= myRating ? '#F59E0B' : 'none'} />
+                    </button>
+                  ))}
+                </div>
+                <textarea
+                  value={myComment}
+                  onChange={(e) => setMyComment(e.target.value)}
+                  placeholder="Share your thoughts on this series (optional)..."
+                  rows={2}
+                  style={{
+                    width: '100%',
+                    padding: '0.65rem 0.85rem',
+                    borderRadius: '10px',
+                    border: '1px solid var(--color-border)',
+                    background: 'var(--color-bg-primary)',
+                    color: 'var(--color-text-primary)',
+                    fontSize: '0.88rem',
+                    resize: 'vertical',
+                  }}
+                />
+                {reviewError && (
+                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--color-danger)' }}>{reviewError}</p>
+                )}
+                <div>
+                  <button
+                    type="submit"
+                    disabled={submittingReview}
+                    style={{
+                      padding: '0.5rem 1.1rem',
+                      borderRadius: '8px',
+                      border: 'none',
+                      background: 'var(--color-primary)',
+                      color: '#fff',
+                      fontWeight: 600,
+                      fontSize: '0.85rem',
+                      cursor: submittingReview ? 'not-allowed' : 'pointer',
+                      opacity: submittingReview ? 0.7 : 1,
+                    }}
+                  >
+                    {submittingReview ? 'Submitting...' : 'Submit Review'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-secondary)' }}>
+                <button
+                  type="button"
+                  onClick={() => navigate('/login')}
+                  style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                >
+                  Sign in
+                </button>{' '}
+                to rate and review this series.
+              </p>
+            )}
+          </div>
+
+          {reviewsData.reviews.length > 0 && (
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              {reviewsData.reviews.map((rev) => (
+                <div key={rev.id} className={styles.bookChaptersBox} style={{ padding: '0.9rem 1.1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: rev.comment ? '0.4rem' : 0 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#F59E0B', fontWeight: 700, fontSize: '0.85rem' }}>
+                      <Star size={13} fill="#F59E0B" /> {rev.rating}/5
+                    </span>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>
+                      {new Date(rev.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  {rev.comment && (
+                    <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--color-text-secondary)', lineHeight: 1.5 }}>
+                      {rev.comment}
+                    </p>
+                  )}
+                </div>
+              ))}
             </div>
           )}
         </section>

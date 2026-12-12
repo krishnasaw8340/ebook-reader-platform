@@ -6,19 +6,18 @@ import {
   LogIn, 
   ChevronRight, 
   User as UserIcon, 
-  Shield, 
   KeyRound, 
   CheckCircle2, 
   RotateCw,
   Eye,
   EyeOff,
   ArrowLeft,
-  Sparkles,
-  BookOpen
+  Sparkles
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBackground';
 import styles from './Login.module.css';
 
 type AuthMode = 'LOGIN' | 'REGISTER' | 'VERIFY_EMAIL' | 'FORGOT_PASSWORD' | 'RESET_PASSWORD';
@@ -35,7 +34,6 @@ export const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
-  const [roleType, setRoleType] = useState<'USER' | 'ADMIN'>('USER');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -100,7 +98,7 @@ export const Login: React.FC = () => {
         username,
         fullName,
         password,
-        roleType,
+        roleType: 'USER',
       });
       setSuccessMessage(res.message || 'Verification code sent to your email.');
       setOtpCountdown(60);
@@ -178,6 +176,7 @@ export const Login: React.FC = () => {
 
   return (
     <div className={styles.login}>
+      <AnimatedMangaBackground overlayIntensity="light" />
       <div className={styles.backgroundGlow} />
 
       <div className="main-container">
@@ -437,36 +436,6 @@ export const Login: React.FC = () => {
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
-                  </div>
-
-                  {/* Interactive Visual Role Selector */}
-                  <div className={styles.roleSelectorContainer}>
-                    <label className={styles.roleLabel}>Select Account Role:</label>
-                    <div className={styles.roleOptions}>
-                      <div
-                        className={`${styles.roleCard} ${roleType === 'USER' ? styles.roleCardActive : ''}`}
-                        onClick={() => setRoleType('USER')}
-                      >
-                        <div className={styles.roleCardTitle}>
-                          <BookOpen size={14} color="var(--color-brand-primary)" /> Reader
-                        </div>
-                        <div className={styles.roleCardDesc}>
-                          Browse, read, and unlock manga chapters.
-                        </div>
-                      </div>
-
-                      <div
-                        className={`${styles.roleCard} ${roleType === 'ADMIN' ? styles.roleCardActive : ''}`}
-                        onClick={() => setRoleType('ADMIN')}
-                      >
-                        <div className={styles.roleCardTitle}>
-                          <Shield size={14} color="#3B82F6" /> Creator / Admin
-                        </div>
-                        <div className={styles.roleCardDesc}>
-                          Publish chapters & access Creator Studio.
-                        </div>
-                      </div>
-                    </div>
                   </div>
 
                   <button type="submit" className={styles.btnLogin} disabled={isLoading}>

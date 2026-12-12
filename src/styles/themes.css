@@ -14,38 +14,65 @@
   /* 1. Backgrounds */
   --color-background: #0D0E12;
   --color-bg-primary: #0D0E12;
-  --color-bg-secondary: #13141A;
-  --color-bg-tertiary: #1B1C24;
-  --color-surface: #17181F;
-  --color-surface-elevated: #202127;
-  --color-surface-hover: rgba(255, 255, 255, 0.05);
-  --color-surface-active: rgba(255, 255, 255, 0.08);
+  --color-bg-secondary: #141218;
+  --color-bg-tertiary: #1E1924;
+  --color-surface: #19171D;
+  --color-surface-elevated: #241B29;
+  --color-surface-hover: rgba(255, 255, 255, 0.06);
+  --color-surface-active: rgba(255, 255, 255, 0.09);
   --color-surface-sunken: #090A0D;
+  --page-background-image:
+    radial-gradient(circle at 88% 8%, rgba(233, 30, 99, 0.10) 0%, transparent 42%),
+    radial-gradient(circle at 12% 35%, rgba(76, 29, 101, 0.22) 0%, transparent 50%),
+    linear-gradient(165deg, rgba(13, 14, 18, 0.94) 0%, rgba(42, 16, 46, 0.86) 46%, rgba(19, 14, 24, 0.96) 100%);
+  --hero-container-bg: linear-gradient(180deg, rgba(13, 14, 18, 0.78) 0%, rgba(25, 23, 29, 0.35) 100%);
+
+  /* Footer & Bottom Nav */
+  --footer-background: #19171D;
+  --footer-text: #FFFFFF;
+  --footer-muted: #C4B5C9;
+  --bottom-nav-bg: rgba(25, 23, 29, 0.96);
+  --bottom-nav-muted: #9A8AA3;
+
+  /* Pills & Filter Chips */
+  --pill-bg: rgba(25, 23, 29, 0.78);
+  --pill-border: rgba(58, 42, 64, 0.9);
+  --pill-active-bg: rgba(233, 30, 99, 0.18);
+  --pill-active-text: #FFFFFF;
 
   /* 2. Text & Typography */
-  --color-text-primary: #F8F8FA;
-  --color-text-secondary: #A8A8B3;
-  --color-text-muted: #787885;
-  --color-text-disabled: #4B4C58;
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #C4B5C9;
+  --color-text-muted: #8E7F96;
+  --color-text-disabled: #55475E;
   --color-text-inverse: #0D0E12;
 
   /* 3. Brand & Accent */
   --color-brand-primary: #E91E63;
-  --color-brand-primary-hover: #F23878;
+  --color-brand-primary-bright: #FF4FA3;
+  --color-brand-primary-hover: #FF4FA3;
   --color-brand-primary-active: #880E4F;
   --color-brand-primary-rgb: 233, 30, 99;
-  --color-brand-primary-subtle: rgba(233, 30, 99, 0.12);
-  --color-brand-secondary: #2A102E;
+  --color-brand-primary-subtle: rgba(233, 30, 99, 0.14);
+  --color-brand-secondary: #A855F7;
   --color-burgundy: #880E4F;
   --color-plum: #2A102E;
+  --surface-plum: #2A102E;
+  --gradient-page: linear-gradient(135deg, rgba(42, 16, 46, 0.96) 0%, rgba(76, 29, 101, 0.72) 48%, rgba(233, 30, 99, 0.28) 100%);
   --color-brand-coin: var(--palette-gold-500);
   --color-brand-coin-subtle: rgba(255, 215, 0, 0.10);
 
   /* 4. Borders & Dividers */
-  --color-border: #30313A;
-  --color-border-subtle: rgba(255, 255, 255, 0.06);
-  --color-border-strong: #424452;
-  --color-border-hover: rgba(233, 30, 99, 0.45);
+  --color-border: #3A2A40;
+  --color-border-subtle: rgba(196, 181, 201, 0.10);
+  --color-border-strong: #533C5C;
+  --color-border-hover: rgba(233, 30, 99, 0.55);
+
+  /* Official LGBTQ+ Gradients */
+  --gradient-primary: linear-gradient(110deg, #E91E63, #A855F7);
+  --gradient-romance: linear-gradient(110deg, #880E4F, #E91E63, #FF4FA3);
+  --gradient-premium: linear-gradient(110deg, #2A102E, #6D28D9, #E91E63);
+  --gradient-pride: linear-gradient(110deg, #E91E63, #FF8A65, #FBBF24, #22C55E, #06B6D4, #6366F1, #A855F7);
 
   /* 5. Status */
   --color-success: #22C55E;
@@ -98,39 +125,59 @@
   color-scheme: light;
 
   /* 1. Backgrounds */
-  --color-bg-primary: #FAFAFA;
-  --color-bg-secondary: #F3F4F6;
-  --color-bg-tertiary: #E5E7EB;
+  --color-background: #F8F5FA;
+  --color-bg-primary: #F8F5FA;
+  --color-bg-secondary: #F1EAF5;
+  --color-bg-tertiary: #E5D9EB;
   --color-surface: #FFFFFF;
-  --color-surface-elevated: #FFFFFF;
-  --color-surface-hover: rgba(0, 0, 0, 0.03);
-  --color-surface-active: rgba(0, 0, 0, 0.06);
-  --color-surface-sunken: #F0F0F0;
+  --color-surface-elevated: #F1EAF5;
+  --color-surface-hover: rgba(36, 21, 44, 0.04);
+  --color-surface-active: rgba(36, 21, 44, 0.08);
+  --color-surface-sunken: #EDE5F2;
+  --page-background-image:
+    radial-gradient(circle at 88% 8%, rgba(216, 27, 96, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 12% 35%, rgba(126, 34, 206, 0.07) 0%, transparent 50%),
+    linear-gradient(165deg, #F8F5FA 0%, #F1EAF5 52%, #F8F5FA 100%);
+  --hero-container-bg: linear-gradient(180deg, rgba(42, 16, 46, 0.08) 0%, rgba(248, 245, 250, 0.72) 100%);
+
+  /* Footer & Bottom Nav */
+  --footer-background: #F1EAF5;
+  --footer-text: #24152C;
+  --footer-muted: #62566B;
+  --bottom-nav-bg: rgba(255, 255, 255, 0.96);
+  --bottom-nav-muted: #62566B;
+
+  /* Pills & Filter Chips */
+  --pill-bg: rgba(255, 255, 255, 0.88);
+  --pill-border: #E5D9EB;
+  --pill-active-bg: rgba(216, 27, 96, 0.12);
+  --pill-active-text: #D81B60;
 
   /* 2. Text & Typography */
-  --color-text-primary: #111827;
-  --color-text-secondary: #4B5563;
-  --color-text-muted: #9CA3AF;
-  --color-text-disabled: #D1D5DB;
+  --color-text-primary: #24152C;
+  --color-text-secondary: #62566B;
+  --color-text-muted: #7C6E85;
+  --color-text-disabled: #B8ABC2;
   --color-text-inverse: #FFFFFF;
 
   /* 3. Brand & Accent (Preserving eroticScan pink/burgundy/plum) */
-  --color-brand-primary: #E91E63;
-  --color-brand-primary-hover: #F23878;
+  --color-brand-primary: #D81B60;
+  --color-brand-primary-hover: #E91E63;
   --color-brand-primary-active: #880E4F;
-  --color-brand-primary-rgb: 233, 30, 99;
-  --color-brand-primary-subtle: rgba(233, 30, 99, 0.08);
-  --color-brand-secondary: #2A102E;
+  --color-brand-primary-rgb: 216, 27, 96;
+  --color-brand-primary-subtle: rgba(216, 27, 96, 0.10);
+  --color-brand-secondary: #7E22CE;
   --color-burgundy: #880E4F;
   --color-plum: #2A102E;
+  --surface-plum: #F1EAF5;
   --color-brand-coin: #B45309;
   --color-brand-coin-subtle: rgba(245, 158, 11, 0.10);
 
   /* 4. Borders & Dividers */
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-subtle: rgba(0, 0, 0, 0.04);
-  --color-border-strong: rgba(0, 0, 0, 0.14);
-  --color-border-hover: rgba(0, 0, 0, 0.18);
+  --color-border: #E5D9EB;
+  --color-border-subtle: rgba(36, 21, 44, 0.08);
+  --color-border-strong: #D0BCD9;
+  --color-border-hover: rgba(216, 27, 96, 0.45);
 
   /* 5. Status */
   --color-status-success: #059669;
@@ -185,9 +232,15 @@
   --color-primary-contrast: #ffffff;
 
   --primary: var(--color-brand-primary);
+  --primary-bright: #FF4FA3;
   --primary-rgb: var(--color-brand-primary-rgb);
-  --secondary: var(--color-bg-secondary);
-  --background: var(--color-bg-primary);
+  --secondary: var(--color-brand-secondary);
+  --background: var(--color-background);
+  --surface: var(--color-surface);
+  --surface-elevated: var(--color-surface-elevated);
+  --border: var(--color-border);
+  --burgundy: var(--color-burgundy);
+  --plum: var(--color-plum);
   --card: var(--color-surface);
   --card-hover: var(--color-surface-hover);
   --text-primary: var(--color-text-primary);

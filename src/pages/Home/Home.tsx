@@ -2,78 +2,49 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, 
-  Flame, 
-  Clock, 
   BookOpen, 
   ChevronRight, 
-  ChevronLeft,
   Compass, 
-  Play, 
-  Bookmark, 
-  Sparkles, 
   Layers
 } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
+import type { Book } from '../../types';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
-import { getSeriesCover, getFallbackCoverUrl } from '../../utils/coverUtils';
+import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBackground';
+import { FeaturedPosterCarousel } from '../../components/home/FeaturedPosterCarousel';
+import {
+  FeaturedSeriesSection,
+  ContinueReadingSection,
+  TrendingNowSection,
+  PopularBlSection,
+  LatestUpdatesSection,
+  SlowBurnSection,
+  MostBookmarkedSection,
+  MostReviewedSeriesSection,
+  TopRatedSection,
+  HiddenGemsSection,
+  ComingSoonSection,
+} from '../../components/home/HomeSections';
+import { catalogService, type CatalogGenre } from '../../services/catalogService';
 import styles from './Home.module.css';
 
 const FORMAT_TABS = ['All', 'Manhwa', 'Manga', 'Webtoon', 'Novel'] as const;
-const GENRE_TABS = ['All Genres', 'Action', 'Fantasy', 'Romance', 'Martial Arts', 'System', 'Drama', 'Sci-Fi', 'Horror'] as const;
 const STATUS_FILTERS = ['All', 'Ongoing', 'Completed'] as const;
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { bookSeries, books, chapters, readingProgress, userLibrary, toggleBookmark, loading } = useUser();
+  const { bookSeries, books, chapters, readingProgress, loading } = useUser();
   const [activeFormat, setActiveFormat] = useState<string>('All');
   const [activeGenre, setActiveGenre] = useState<string>('All Genres');
   const [activeStatus, setActiveStatus] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [heroIndex, setHeroIndex] = useState(0);
+  const [genres, setGenres] = useState<CatalogGenre[]>([]);
 
-  // Hero Spotlight Carousel: Published Books (standalone and series-associated)
+  // Hero Poster Carousel: Published Books (standalone and series-associated)
   const heroBooks = books.filter(
     (b) => !b.status || b.status === 'PUBLISHED',
   );
-  const spotlightBooks = heroBooks.slice(0, 5);
-
-  // Auto slide hero every 6 seconds
-  useEffect(() => {
-    if (spotlightBooks.length <= 1) return;
-    const timer = setInterval(() => {
-      setHeroIndex((prev) => (prev + 1) % spotlightBooks.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [spotlightBooks.length]);
-
-  const currentHeroBook = spotlightBooks[heroIndex] || heroBooks[0];
-  const currentHeroChapters = currentHeroBook
-    ? chapters
-        .filter((c) => (c.book_id || (c as any).bookId) === currentHeroBook.id)
-        .sort(
-          (a, b) =>
-            (a.chapter_no ?? a.chapterNumber ?? 0) -
-            (b.chapter_no ?? b.chapterNumber ?? 0),
-        )
-    : [];
-  const isHeroBookmarked = currentHeroBook
-    ? userLibrary.some((lib) => lib.book_id === currentHeroBook.id)
-    : false;
-
-  // Continue reading filter
-  const continueReadingList = bookSeries.filter(series => 
-    readingProgress.some(prog => 
-      books.some(b => (b.series_id === series.id || (b as any).seriesId === series.id) && b.id === prog.book_id)
-    )
-  );
-
-  const getProgressPercent = (seriesId: string) => {
-    const seriesBooks = books.filter(b => b.series_id === seriesId || (b as any).seriesId === seriesId);
-    const prog = readingProgress.find(p => seriesBooks.some(b => b.id === p.book_id));
-    if (!prog) return undefined;
-    return prog.progress_percent ?? 50;
-  };
 
   // Search filter
   const searchFilteredSeries = searchQuery.trim()
@@ -92,63 +63,98 @@ export const Home: React.FC = () => {
     return matchesStatus && matchesGenre;
   });
 
-  // MythToons Top Rankings = first 5
-  const topRankedSeries = bookSeries.slice(0, 5);
-  // Latest chapter updates
-  const latestUpdatesSeries = [...bookSeries].reverse().slice(0, 6);
-  // Trending shelf
-  const trendingShelf = bookSeries.slice(0, 8);
+  useEffect(() => {
+    let active = true;
+    catalogService
+      .getGenres()
+      .then((list) => {
+        if (active && Array.isArray(list)) setGenres(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const handleHeroRead = () => {
-    if (!currentHeroBook) return;
-    const prog = readingProgress.find((p) => p.book_id === currentHeroBook.id);
+  // Popular standalone books (seriesId == null)
+  const popularStandaloneBooks = books
+    .filter((b) => !(b.series_id || (b as any).seriesId) && (!b.status || b.status === 'PUBLISHED'))
+    .sort((a, b) => (b.totalViews ?? 0) - (a.totalViews ?? 0))
+    .slice(0, 10);
+
+  // Available Series
+  const availableSeriesList = bookSeries.slice(0, 10);
+
+  const handleHeroRead = (book: Book) => {
+    const prog = readingProgress.find((p) => p.book_id === book.id);
     if (prog) {
       navigate(`/reader/${prog.book_id}/${prog.chapter_id}`);
-    } else if (currentHeroChapters[0]) {
-      navigate(`/reader/${currentHeroBook.id}/${currentHeroChapters[0].id}`);
+      return;
+    }
+
+    const bookChapters = chapters
+      .filter((c) => (c.book_id || (c as any).bookId) === book.id)
+      .sort(
+        (a, b) =>
+          (a.chapter_no ?? a.chapterNumber ?? 0) -
+          (b.chapter_no ?? b.chapterNumber ?? 0),
+      );
+
+    if (bookChapters[0]) {
+      navigate(`/reader/${book.id}/${bookChapters[0].id}`);
     } else {
-      navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`);
+      navigate(`/book/${book.slug || book.id}`);
     }
   };
 
   return (
     <div className={styles.home}>
-      {/* Search Header Bar (Sticky / Compact Top) */}
-      <div className="main-container">
-        <div className={styles.topSearchWrapper}>
-          <div className={styles.searchBar}>
-            <Search size={16} className={styles.searchIcon} />
-            <input
-              type="text"
-              placeholder="Search manhwa, manga, webtoons, creators..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className={styles.searchInput}
-            />
-            {searchQuery && (
-              <button 
-                className={styles.searchClear} 
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
-              >
-                ×
-              </button>
-            )}
-          </div>
+      {/* Top Hero + Search Atmospheric Zone starting right after Navbar */}
+      <div className={styles.heroContainer}>
+        <AnimatedMangaBackground overlayIntensity="light" />
 
-          {/* Quick Format Filter Tabs */}
-          <div className={`${styles.formatTabs} no-scrollbar`}>
-            {FORMAT_TABS.map(tab => (
-              <button
-                key={tab}
-                className={`${styles.formatTab} ${activeFormat === tab ? styles.formatTabActive : ''}`}
-                onClick={() => setActiveFormat(tab)}
-              >
-                {tab}
-              </button>
-            ))}
+        {/* Search Header Bar */}
+        <div className="main-container" style={{ position: 'relative', zIndex: 2 }}>
+          <div className={styles.topSearchWrapper}>
+            <div className={styles.searchBar}>
+              <Search size={16} className={styles.searchIcon} />
+              <input
+                type="text"
+                placeholder="Search manhwa, manga, webtoons, creators..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className={styles.searchInput}
+              />
+              {searchQuery && (
+                <button 
+                  className={styles.searchClear} 
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear search"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+
+            {/* Quick Format Filter Tabs */}
+            <div className={`${styles.formatTabs} no-scrollbar`}>
+              {FORMAT_TABS.map(tab => (
+                <button
+                  key={tab}
+                  className={`${styles.formatTab} ${activeFormat === tab ? styles.formatTabActive : ''}`}
+                  onClick={() => setActiveFormat(tab)}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+
+        {/* Horizontal Featured Poster Carousel inside the atmospheric zone */}
+        {!searchFilteredSeries && !loading && heroBooks.length > 0 && (
+          <FeaturedPosterCarousel books={heroBooks} onReadBook={handleHeroRead} />
+        )}
       </div>
 
       {/* If Search is active, show search results */}
@@ -197,100 +203,7 @@ export const Home: React.FC = () => {
         </div>
       ) : (
         <>
-          {/* Hero Spotlight Carousel: Published Books */}
-          {currentHeroBook ? (
-            <div className={styles.heroContainer}>
-              <div className={styles.heroSlide}>
-                {/* Blurred backdrop image */}
-                <div 
-                  className={styles.heroBackdrop}
-                  style={{ backgroundImage: `url(${currentHeroBook.coverUrl || currentHeroBook.cover_image || getFallbackCoverUrl(currentHeroBook.title, 'Book')})` }}
-                />
-                <div className={styles.heroOverlay} />
-
-                {/* Hero Content */}
-                <div className={`main-container ${styles.heroInner}`}>
-                  <div className={styles.heroPosterWrapper} onClick={() => navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`)}>
-                    <img 
-                      src={currentHeroBook.coverUrl || currentHeroBook.cover_image || getFallbackCoverUrl(currentHeroBook.title, 'Book')} 
-                      alt={currentHeroBook.title} 
-                      className={styles.heroPoster}
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = getFallbackCoverUrl(currentHeroBook.title, 'Book');
-                      }}
-                    />
-                  </div>
-
-                  <div className={styles.heroInfo}>
-                    <div className={styles.heroBadges}>
-                      <span className={styles.badgeHot}><Flame size={12} /> SPOTLIGHT</span>
-                      <span className={styles.badgeStatus}>{currentHeroBook.status || 'PUBLISHED'}</span>
-                    </div>
-
-                    <h1 className={styles.heroTitle} onClick={() => navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`)}>
-                      {currentHeroBook.title}
-                    </h1>
-
-                    <p className={styles.heroSynopsis}>
-                      {currentHeroBook.description || 'Read this release directly.'}
-                    </p>
-
-                    <div className={styles.heroMetaStats}>
-                      <span><Layers size={13} /> {currentHeroChapters.length} {currentHeroChapters.length === 1 ? 'Chapter' : 'Chapters'}</span>
-                    </div>
-
-                    <div className={styles.heroActions}>
-                      <button className={styles.heroBtnRead} onClick={handleHeroRead}>
-                        <Play size={15} fill="currentColor" /> Read Now
-                      </button>
-
-                      <button 
-                        className={`${styles.heroBtnBookmark} ${isHeroBookmarked ? styles.heroBtnBookmarked : ''}`}
-                        onClick={() => toggleBookmark(currentHeroBook.id)}
-                      >
-                        <Bookmark size={15} fill={isHeroBookmarked ? "currentColor" : "none"} />
-                        {isHeroBookmarked ? 'Bookmarked' : 'Add to Library'}
-                      </button>
-
-                      <button className={styles.heroBtnDetails} onClick={() => navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`)}>
-                        Overview
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Carousel Controls */}
-                {spotlightBooks.length > 1 && (
-                  <div className={styles.heroControls}>
-                    <button 
-                      className={styles.heroNavBtn} 
-                      onClick={() => setHeroIndex((prev) => (prev === 0 ? spotlightBooks.length - 1 : prev - 1))}
-                      aria-label="Previous Spotlight"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                    <div className={styles.heroDots}>
-                      {spotlightBooks.map((b, idx) => (
-                        <span 
-                          key={b.id} 
-                          className={`${styles.heroDot} ${heroIndex === idx ? styles.heroDotActive : ''}`}
-                          onClick={() => setHeroIndex(idx)}
-                        />
-                      ))}
-                    </div>
-                    <button 
-                      className={styles.heroNavBtn} 
-                      onClick={() => setHeroIndex((prev) => (prev + 1) % spotlightBooks.length)}
-                      aria-label="Next Spotlight"
-                    >
-                      <ChevronRight size={18} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
+          {heroBooks.length === 0 && (
             <div className="main-container" style={{ paddingTop: '1.5rem' }}>
               <div className={styles.emptyState}>
                 <BookOpen size={28} />
@@ -300,48 +213,96 @@ export const Home: React.FC = () => {
           )}
 
           <div className="main-container">
-            {/* Genre Pill Carousel */}
-            <section className={styles.genreShelfSection}>
-              <div className={`${styles.genrePillsRow} no-scrollbar`}>
-                {GENRE_TABS.map(genre => (
+            {/* Popular Genres from Backend */}
+            {genres.length > 0 && (
+              <section className={styles.genreShelfSection}>
+                <div className={`${styles.genrePillsRow} no-scrollbar`}>
                   <button
-                    key={genre}
-                    className={`${styles.genrePill} ${activeGenre === genre ? styles.genrePillActive : ''}`}
-                    onClick={() => setActiveGenre(genre)}
+                    className={`${styles.genrePill} ${activeGenre === 'All Genres' ? styles.genrePillActive : ''}`}
+                    onClick={() => setActiveGenre('All Genres')}
                   >
-                    {genre}
+                    All Genres
                   </button>
-                ))}
-              </div>
-            </section>
+                  {genres.map((genre) => (
+                    <button
+                      key={genre.id}
+                      className={`${styles.genrePill} ${activeGenre === genre.name ? styles.genrePillActive : ''}`}
+                      onClick={() => navigate(`/browse?genre=${encodeURIComponent(genre.slug || genre.name)}`)}
+                    >
+                      {genre.name}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
-            {/* Continue Reading Shelf (If user has progress) */}
-            {continueReadingList.length > 0 && (
+            {/* 1. Featured Stories */}
+            <FeaturedSeriesSection />
+
+            {/* 2. Trending Now */}
+            <TrendingNowSection />
+
+            {/* 3. Popular BL */}
+            <PopularBlSection />
+
+            {/* 4. Continue Reading (Authenticated users only) */}
+            <ContinueReadingSection />
+
+            {/* 5. Latest Updates */}
+            <LatestUpdatesSection />
+
+            {/* 6. Slow Burn Romance */}
+            <SlowBurnSection />
+
+            {/* 7. Most Bookmarked */}
+            <MostBookmarkedSection />
+
+            {/* 8. Top Rated */}
+            <TopRatedSection />
+
+            {/* Most Reviewed Series */}
+            <MostReviewedSeriesSection />
+
+            {/* 9. Hidden Gems */}
+            <HiddenGemsSection />
+
+            {/* 10. Coming Soon */}
+            <ComingSoonSection />
+
+            {/* Popular Books (Standalone ONLY) */}
+            {popularStandaloneBooks.length > 0 && (
               <section className={styles.section}>
                 <div className={styles.sectionHeader}>
-                  <h2><BookOpen size={18} className={styles.sectionIcon} /> Continue Reading</h2>
-                  <button className={styles.viewAll} onClick={() => navigate('/library')}>
-                    My Library <ChevronRight size={14} />
+                  <h2><BookOpen size={18} className={styles.sectionIcon} /> Popular Books</h2>
+                  <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+                    Browse Books <ChevronRight size={14} />
                   </button>
                 </div>
-                <div className={`${styles.scrollShelf} no-scrollbar`}>
-                  {continueReadingList.map(series => (
-                    <BookCard 
-                      key={series.id} 
-                      series={series} 
-                      progressPercent={getProgressPercent(series.id)}
-                      compact
+                <div className={styles.bookGrid}>
+                  {popularStandaloneBooks.map((book) => (
+                    <BookCard
+                      key={book.id}
+                      series={{
+                        id: book.id,
+                        title: book.title,
+                        slug: book.slug,
+                        description: book.description ?? null,
+                        status: (book.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING'),
+                        cover_image: book.coverUrl || book.cover_image || '',
+                        created_at: book.created_at || '',
+                      }}
+                      onClick={() => navigate(`/book/${book.slug || book.id}`)}
                     />
                   ))}
                 </div>
               </section>
             )}
 
-            {/* Catalog spotlight */}
+            {/* 6. Available Series */}
             <section className={styles.section}>
               <div className={styles.sectionHeader}>
                 <div className={styles.sectionTitleBlock}>
-                  <h2><Flame size={18} className={styles.rankingFlameIcon} /> Available Series</h2>
+                  <h2><Layers size={18} className={styles.sparkleIcon} /> Available Series</h2>
                 </div>
                 <button className={styles.viewAll} onClick={() => navigate('/series')}>
                   View All Series <ChevronRight size={14} />
@@ -349,48 +310,12 @@ export const Home: React.FC = () => {
               </div>
 
               <div className={styles.rankingGrid}>
-                {topRankedSeries.map((series) => (
-                  <BookCard 
-                    key={series.id} 
-                    series={series} 
-                  />
-                ))}
-              </div>
-            </section>
-
-            {/* More catalog entries */}
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <div className={styles.sectionTitleBlock}>
-                  <h2><Clock size={18} className={styles.clockIcon} /> More Series</h2>
-                </div>
-                <button className={styles.viewAll} onClick={() => navigate('/browse?sort=latest')}>
-                  Browse <ChevronRight size={14} />
-                </button>
-              </div>
-
-              <div className={styles.latestGrid}>
-                {latestUpdatesSeries.map((series) => (
-                  <BookCard 
-                    key={series.id} 
-                    series={series} 
+                {availableSeriesList.map((series) => (
+                  <BookCard
+                    key={series.id}
+                    series={series}
                     showChapters
                   />
-                ))}
-              </div>
-            </section>
-
-            {/* Trending Now Shelf */}
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <h2><Sparkles size={18} className={styles.sparkleIcon} /> Explore Catalog</h2>
-                <button className={styles.viewAll} onClick={() => navigate('/browse')}>
-                  Explore <ChevronRight size={14} />
-                </button>
-              </div>
-              <div className={`${styles.scrollShelf} no-scrollbar`}>
-                {trendingShelf.map(series => (
-                  <BookCard key={series.id} series={series} compact />
                 ))}
               </div>
             </section>

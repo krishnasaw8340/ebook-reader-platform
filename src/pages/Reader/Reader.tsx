@@ -18,6 +18,7 @@ import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { chapterService } from '../../services/chapterService';
+import { homeService } from '../../services/homeService';
 import styles from './Reader.module.css';
 
 export const Reader: React.FC = () => {
@@ -39,7 +40,7 @@ export const Reader: React.FC = () => {
 
   const [pageNum, setPageNum] = useState(1);
   const [brightness, setBrightness] = useState<'normal' | 'oled' | 'dim' | 'sepia'>('normal');
-  const [zoomLevel, setZoomLevel] = useState<'fit-width' | 'fit-screen' | 'large'>('fit-width');
+  const [zoomLevel, setZoomLevel] = useState<'fit-width' | 'fit-height' | 'fit-screen' | 'large'>('fit-width');
   const [showHUD, setShowHUD] = useState(true);
   const [showChapterDrawer, setShowChapterDrawer] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
@@ -47,6 +48,7 @@ export const Reader: React.FC = () => {
 
   const workspaceRef = useRef<HTMLDivElement>(null);
   const pageElements = useRef<Map<number, HTMLImageElement>>(new Map());
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const book = books.find(b => b.id === bookId);
   const series = book ? bookSeries.find(s => s.id === book.series_id || s.id === (book as any).seriesId) : null;
@@ -127,6 +129,21 @@ export const Reader: React.FC = () => {
     }
   }, [bookId, chapterId, chapterPages.length, chapterPageCount]);
 
+  // Qualified view tracking: record after 10s of active unlocked chapter reading
+  useEffect(() => {
+    if (!book || !chapter || isLocked || chapterPages.length === 0) return;
+    const timer = window.setTimeout(() => {
+      void homeService.recordQualifiedView({
+        targetType: 'CHAPTER',
+        chapterId: chapter.id,
+        bookId: book.id,
+        seriesId: series?.id,
+        qualifiedSeconds: 10,
+      });
+    }, 10_000);
+    return () => window.clearTimeout(timer);
+  }, [book?.id, chapter?.id, series?.id, isLocked, chapterPages.length]);
+
   useEffect(() => {
     const viewport = workspaceRef.current;
     if (!viewport || chapterPages.length === 0) return;
@@ -156,7 +173,43 @@ export const Reader: React.FC = () => {
     if (!book || !chapter || isLocked || chapterPages.length === 0) return;
     const progressPercent = Math.round((pageNum / chapterPages.length) * 100);
     saveProgress(book.id, chapter.id, progressPercent, pageNum, 0);
-  }, [pageNum, chapterPages.length, book?.id, chapter?.id, isLocked]);
+
+    // Preload only the next 2 pages so we avoid downloading the whole chapter at once
+    for (const offset of [1, 2]) {
+      const nextPage = chapterPages.find((p) => p.pageNumber === pageNum + offset);
+      if (nextPage?.imageUrl) {
+        const img = new Image();
+        img.src = nextPage.imageUrl;
+      }
+    }
+
+    if (!isAuthenticated) return;
+    const timer = window.setTimeout(() => {
+      void homeService.saveReadingProgress({
+        bookId: book.id,
+        chapterId: chapter.id,
+        currentPage: pageNum,
+        totalPages: chapterPages.length,
+        progressPercent,
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [pageNum, chapterPages.length, book?.id, chapter?.id, isLocked, isAuthenticated]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isLocked || chapterPages.length === 0) return;
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handlePageChange(pageNum + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handlePageChange(pageNum - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pageNum, chapterPages.length, isLocked]);
 
   if (!book || !chapter) {
     return (
@@ -218,9 +271,32 @@ export const Reader: React.FC = () => {
   };
 
   const cycleZoom = () => {
-    if (zoomLevel === 'fit-width') setZoomLevel('fit-screen');
+    if (zoomLevel === 'fit-width') setZoomLevel('fit-height');
+    else if (zoomLevel === 'fit-height') setZoomLevel('fit-screen');
     else if (zoomLevel === 'fit-screen') setZoomLevel('large');
     else setZoomLevel('fit-width');
+  };
+
+  const handleDoubleTapZoom = () => {
+    setZoomLevel((prev) => (prev === 'large' ? 'fit-width' : 'large'));
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (t) touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current;
+    const t = e.changedTouches[0];
+    touchStartRef.current = null;
+    if (!start || !t || isLocked) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) > 85 && Math.abs(dy) < 55) {
+      if (dx < 0) handleNextChapter();
+      else handlePrevChapter();
+    }
   };
 
   return (
@@ -307,6 +383,9 @@ export const Reader: React.FC = () => {
         className={`${styles.viewport} ${styles[zoomLevel]} ${styles.vertical}`}
         ref={workspaceRef}
         onClick={() => setShowHUD(!showHUD)}
+        onDoubleClick={handleDoubleTapZoom}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
         {isLocked || authFailureStatus === 401 || authFailureStatus === 403 ? (
           // Unlock / Login card screen

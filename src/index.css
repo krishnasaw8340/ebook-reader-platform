@@ -10,7 +10,9 @@
 }
 
 body {
-  background-color: var(--color-bg-primary);
+  background-color: var(--color-background);
+  background-image: var(--page-background-image);
+  background-attachment: fixed;
   color: var(--color-text-primary);
   font-family: var(--font-body);
   overflow-x: hidden;
@@ -53,6 +55,28 @@ a {
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  color-scheme: dark;
+}
+
+.prideAccentLine {
+  height: 2px;
+  width: 100%;
+  background: var(--gradient-pride);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 button, input, textarea, select {

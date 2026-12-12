@@ -9,6 +9,8 @@
   height: var(--nav-height);
   z-index: 100;
   background: var(--color-glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -77,7 +79,10 @@
 }
 
 .brandName span {
-  color: var(--color-primary);
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 /* Desktop Navigation */
@@ -372,10 +377,14 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: var(--mobile-nav-height);
+  height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 100;
-  background: var(--color-glass-bg);
+  background-color: var(--bottom-nav-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--color-border);
+  box-shadow: var(--color-shadow-md);
   display: block;
 }
 
@@ -424,12 +433,12 @@
 }
 
 .inactiveIcon {
-  color: var(--color-text-muted);
+  color: var(--bottom-nav-muted);
   transition: var(--transition-fast);
 }
 
 .bottomNavItem:hover .inactiveIcon {
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
 }
 
 .activeLabel {
@@ -443,7 +452,7 @@
   font-family: var(--font-body);
   font-size: 10px;
   font-weight: 500;
-  color: var(--color-text-muted);
+  color: var(--bottom-nav-muted);
 }
 
 /* ============================================================ */
@@ -452,7 +461,8 @@
 .footer,
 .globalFooter {
   border-top: 1px solid var(--color-border);
-  background-color: var(--color-bg-secondary);
+  background-color: var(--footer-background);
+  color: var(--footer-text);
   padding: 40px 0 60px;
   margin-top: 60px;
 }
@@ -478,7 +488,7 @@
 
 .footerDesc {
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: var(--footer-muted);
   line-height: 1.6;
   max-width: 340px;
 }
@@ -489,7 +499,7 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
   margin-bottom: 12px;
-  color: var(--color-text-primary);
+  color: var(--footer-text);
 }
 
 .footerCol ul {
@@ -498,7 +508,7 @@
   flex-direction: column;
   gap: 8px;
   font-size: 13px;
-  color: var(--color-text-secondary);
+  color: var(--footer-muted);
 }
 
 .footerCol ul li {
@@ -517,7 +527,7 @@
   border-top: 1px solid var(--color-border-subtle);
   padding-top: 20px;
   font-size: 12px;
-  color: var(--color-text-muted);
+  color: var(--footer-muted);
 }
 
 /* ============================================================ */

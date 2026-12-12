@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
+import { seriesService } from '../../services/seriesService';
+import { libraryService, type BookReadingStatusType } from '../../services/libraryService';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { RechargeModal } from '../../components/common/RechargeModal';
@@ -52,6 +54,7 @@ export const BookDetails: React.FC = () => {
     | { type: 'book'; bookId: string; title: string; cost: number }
     | null
   >(null);
+  const [readingStatus, setReadingStatus] = useState<BookReadingStatusType | ''>('');
 
   const matchedBook = books.find(b => b.id === bookId || b.slug === bookId);
   const matchedBookSeriesId = matchedBook
@@ -75,6 +78,16 @@ export const BookDetails: React.FC = () => {
       setSelectedBookId(seriesBooks[0].id);
     }
   }, [matchedBook?.id, seriesBooks, selectedBookId]);
+
+  useEffect(() => {
+    if (matchedBook?.id) {
+      void seriesService.recordView({
+        targetType: 'BOOK',
+        bookId: matchedBook.id,
+        seriesId: matchedBookSeriesId || undefined,
+      });
+    }
+  }, [matchedBook?.id, matchedBookSeriesId]);
 
   if (!series && !matchedBook) {
     return (
@@ -311,11 +324,47 @@ export const BookDetails: React.FC = () => {
 
               <button 
                 className={`${styles.btnBookmark} ${isBookmarked ? styles.activeBookmark : ''}`}
-                onClick={() => toggleBookmark(currentBook?.id || series?.id || '')}
+                onClick={() => {
+                  const targetBookId = currentBook?.id || series?.id || '';
+                  toggleBookmark(targetBookId);
+                  if (isAuthenticated && currentBook?.id && !isBookmarked) {
+                    void libraryService.addBookmark({ bookId: currentBook.id });
+                  }
+                }}
               >
                 <Bookmark size={16} fill={isBookmarked ? "currentColor" : "none"} />
                 {isBookmarked ? 'In Library' : 'Add to Library'}
               </button>
+
+              {isAuthenticated && currentBook && (
+                <select
+                  aria-label="Reading status"
+                  value={readingStatus}
+                  onChange={async (e) => {
+                    const val = e.target.value as BookReadingStatusType;
+                    if (!val) return;
+                    setReadingStatus(val);
+                    await libraryService.setBookStatus(currentBook.id, val);
+                  }}
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--color-border)',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text-primary)',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <option value="">Set Status...</option>
+                  <option value="WANT_TO_READ">Want to Read</option>
+                  <option value="CURRENTLY_READING">Currently Reading</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="ON_HOLD">On Hold</option>
+                  <option value="DROPPED">Dropped</option>
+                </select>
+              )}
 
               <button className={styles.btnShare} onClick={handleShare} title="Share series">
                 {copiedLink ? <Check size={16} style={{ color: '#10b981' }} /> : <Share2 size={16} />}

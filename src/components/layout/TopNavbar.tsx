@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Search, Coins, Plus, User, Bookmark, Sparkles, LogOut, Shield, ArrowLeft, X, Flame } from 'lucide-react';
+import { Bell, Search, Coins, Plus, User, Bookmark, Sparkles, LogOut, Shield, ArrowLeft, X, Flame } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
 import { useAuth } from '../../contexts/AuthContext';
+import { libraryService, type AppNotificationItem } from '../../services/libraryService';
 import { ThemeToggle } from '../common/ThemeToggle';
 import styles from './Layout.module.css';
 
@@ -16,15 +17,34 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifications, setNotifications] = useState<AppNotificationItem[]>([]);
   
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      setNotifications([]);
+      return;
+    }
+    libraryService
+      .getUnreadCount()
+      .then((c) => setUnreadCount(c))
+      .catch(() => {});
+  }, [isAuthenticated, location.pathname]);
 
   // Close dropdowns on outside click
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
       }
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
         setShowSearchDropdown(false);
@@ -102,6 +122,7 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
 
   return (
     <header className={styles.header}>
+      <div className="prideAccentLine" />
       <div className={styles.headerContainer}>
         {mobileSearchOpen ? (
           <div className={styles.mobileSearchContainer}>
@@ -171,6 +192,8 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                 <li className={isActive('/') ? styles.activeLink : ''} onClick={() => navigate('/')}>Home</li>
                 <li className={location.pathname.startsWith('/series') ? styles.activeLink : ''} onClick={() => navigate('/series')}>Series</li>
                 <li className={isActive('/browse') ? styles.activeLink : ''} onClick={() => navigate('/browse')}>Browse</li>
+                <li className={location.search.includes('sort=latest') ? styles.activeLink : ''} onClick={() => navigate('/browse?sort=latest')}>Latest Chapters</li>
+                <li onClick={() => { navigate('/'); setTimeout(() => document.getElementById('trending-now')?.scrollIntoView({ behavior: 'smooth' }), 80); }}>Trending</li>
                 <li className={isActive('/library') ? styles.activeLink : ''} onClick={() => navigate('/library')}>Library</li>
               </ul>
             </nav>
@@ -226,6 +249,113 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                 <span>{wallet?.balance || 0}</span>
                 <span className={styles.walletAdd}><Plus size={9} /></span>
               </div>
+
+              {/* Notifications */}
+              {isAuthenticated && (
+                <div style={{ position: 'relative' }} ref={notifRef}>
+                  <button
+                    type="button"
+                    className={styles.navBtn}
+                    aria-label="Notifications"
+                    onClick={async () => {
+                      const next = !notifOpen;
+                      setNotifOpen(next);
+                      if (next) {
+                        const list = await libraryService.getNotifications(20).catch(() => []);
+                        setNotifications(list);
+                      }
+                    }}
+                    style={{ position: 'relative' }}
+                  >
+                    <Bell size={18} />
+                    {unreadCount > 0 && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 2,
+                          right: 2,
+                          minWidth: 16,
+                          height: 16,
+                          borderRadius: 999,
+                          background: 'var(--color-primary)',
+                          color: '#fff',
+                          fontSize: 10,
+                          fontWeight: 700,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '0 4px',
+                        }}
+                      >
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </span>
+                    )}
+                  </button>
+                  {notifOpen && (
+                    <div
+                      className={styles.profileDropdown}
+                      style={{ width: 300, maxHeight: 380, overflowY: 'auto', padding: '10px' }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <strong style={{ fontSize: 13 }}>Notifications</strong>
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await libraryService.markAllNotificationsRead();
+                              setUnreadCount(0);
+                              setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                            }}
+                            style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+                      {notifications.length === 0 ? (
+                        <p style={{ margin: '16px 0', textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)' }}>
+                          No notifications yet. Follow a series to get chapter updates!
+                        </p>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {notifications.map((n) => (
+                            <div
+                              key={n.id}
+                              onClick={async () => {
+                                if (!n.isRead) {
+                                  await libraryService.markNotificationRead(n.id);
+                                  setUnreadCount((c) => Math.max(0, c - 1));
+                                  setNotifications((prev) =>
+                                    prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)),
+                                  );
+                                }
+                                setNotifOpen(false);
+                                if (n.targetType === 'CHAPTER' && n.bookId) {
+                                  navigate(`/reader/${n.bookId}/${n.targetId}`);
+                                } else if (n.targetType === 'BOOK') {
+                                  navigate(`/book/${n.targetId}`);
+                                } else {
+                                  navigate(`/series/${n.targetId}`);
+                                }
+                              }}
+                              style={{
+                                padding: '8px 10px',
+                                borderRadius: 8,
+                                background: n.isRead ? 'transparent' : 'var(--color-brand-primary-subtle)',
+                                border: '1px solid var(--color-border)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-primary)' }}>{n.title}</div>
+                              <div style={{ fontSize: 11.5, color: 'var(--color-text-secondary)', marginTop: 2 }}>{n.message}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Theme Toggle */}
               <ThemeToggle variant="menu" />

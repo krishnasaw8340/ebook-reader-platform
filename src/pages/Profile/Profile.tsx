@@ -5,6 +5,7 @@ import {
     BookOpen,
     Coins,
     ChevronRight,
+    LogIn,
     LogOut,
     Settings,
     ShieldCheck,
@@ -30,8 +31,13 @@ export const Profile: React.FC = () => {
 
     const totalReadCount = readingProgress.length;
 
-    const displayEmail = user?.email || currentUser?.email || 'guest@kuroyomi.com';
-    const displayUsername = user?.username || user?.fullName || currentUser?.username || currentUser?.full_name || user?.email?.split('@')[0] || 'KuroYomi User';
+    const displayEmail = user?.email || currentUser?.email || '';
+    const displayUsername =
+        user?.username ||
+        user?.fullName ||
+        currentUser?.username ||
+        currentUser?.full_name ||
+        (displayEmail ? displayEmail.split('@')[0] : '');
     const displayRoles = user?.roles?.join(', ') || 'USER';
     const avatarUrl = user?.avatarUrl || currentUser?.avatar_url || DEFAULT_AVATAR;
 
@@ -169,6 +175,59 @@ export const Profile: React.FC = () => {
         }
     };
 
+    if (!isAuthenticated) {
+        return (
+            <div className={styles.profile}>
+                <div className="main-container">
+                    <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Account & Profile' }]} />
+                    <div
+                        className={styles.userCard}
+                        style={{
+                            flexDirection: 'column',
+                            textAlign: 'center',
+                            padding: '44px 24px',
+                            maxWidth: 520,
+                            margin: '32px auto',
+                        }}
+                    >
+                        <img
+                            src={DEFAULT_AVATAR}
+                            alt="Sign in required"
+                            className={styles.avatar}
+                        />
+                        <div className={styles.userInfo} style={{ flex: 'none' }}>
+                            <h2>Sign In Required</h2>
+                            <p style={{ maxWidth: 360, margin: '6px auto 18px' }}>
+                                Sign in or create an account to view your profile, reading history, bookmarks, and coin wallet.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/login')}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    padding: '11px 24px',
+                                    borderRadius: 999,
+                                    border: 'none',
+                                    background: 'var(--gradient-primary)',
+                                    color: '#ffffff',
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    boxShadow: '0 4px 16px rgba(233, 30, 99, 0.3)',
+                                }}
+                            >
+                                <LogIn size={16} />
+                                Sign In / Register
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className={styles.profile}>
             <div className="main-container">
@@ -288,7 +347,60 @@ export const Profile: React.FC = () => {
                                                     const isCredit = tx.type === 'Credit';
                                                     const sign = tx.coins > 0 ? '+' : '';
 
-                                                    return (
+                                                    if (!isAuthenticated) {
+        return (
+            <div className={styles.profile}>
+                <div className="main-container">
+                    <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Account & Profile' }]} />
+                    <div
+                        className={styles.userCard}
+                        style={{
+                            flexDirection: 'column',
+                            textAlign: 'center',
+                            padding: '44px 24px',
+                            maxWidth: 520,
+                            margin: '32px auto',
+                        }}
+                    >
+                        <img
+                            src={DEFAULT_AVATAR}
+                            alt="Sign in required"
+                            className={styles.avatar}
+                        />
+                        <div className={styles.userInfo} style={{ flex: 'none' }}>
+                            <h2>Sign In Required</h2>
+                            <p style={{ maxWidth: 360, margin: '6px auto 18px' }}>
+                                Sign in or create an account to view your profile, reading history, bookmarks, and coin wallet.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => navigate('/login')}
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    padding: '11px 24px',
+                                    borderRadius: 999,
+                                    border: 'none',
+                                    background: 'var(--gradient-primary)',
+                                    color: '#ffffff',
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                    boxShadow: '0 4px 16px rgba(233, 30, 99, 0.3)',
+                                }}
+                            >
+                                <LogIn size={16} />
+                                Sign In / Register
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    return (
                                                         <tr key={tx.id}>
                                                             <td>{new Date(tx.created_at).toLocaleDateString()}</td>
                                                             <td className={styles.txDesc}>{tx.reason}</td>

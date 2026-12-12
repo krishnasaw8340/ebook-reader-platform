@@ -343,4 +343,93 @@ export const seriesService = {
 
         return seriesService.update(idOrSlug, { status: nextStatus });
     },
+
+    /**
+     * GET /series/trending?period=today|week|month|all&limit=10
+     */
+    getTrending: async (
+        period: 'today' | 'week' | 'month' | 'all' = 'week',
+        limit = 10,
+    ): Promise<Array<BookSeries & { viewCount: number }>> => {
+        try {
+            const res = await api.get<{ data: any[]; period: string }>('/series/trending', {
+                params: { period, limit },
+            });
+            const list = Array.isArray(res.data?.data) ? res.data.data : [];
+            return list.map((item) => ({
+                ...mapSeriesFromApi(item),
+                viewCount: Number(item.viewCount ?? 0),
+            }));
+        } catch (error) {
+            console.warn('[seriesService.getTrending] failed:', error);
+            return [];
+        }
+    },
+
+    /**
+     * GET /series/most-reviewed?period=today|week|month|all&limit=10
+     */
+    getMostReviewed: async (
+        period: 'today' | 'week' | 'month' | 'all' = 'all',
+        limit = 10,
+    ): Promise<Array<BookSeries & { reviewCount: number; averageRating: number }>> => {
+        try {
+            const res = await api.get<{ data: any[]; period: string }>('/series/most-reviewed', {
+                params: { period, limit },
+            });
+            const list = Array.isArray(res.data?.data) ? res.data.data : [];
+            return list.map((item) => ({
+                ...mapSeriesFromApi(item),
+                reviewCount: Number(item.reviewCount ?? 0),
+                averageRating: Number(item.averageRating ?? 0),
+            }));
+        } catch (error) {
+            console.warn('[seriesService.getMostReviewed] failed:', error);
+            return [];
+        }
+    },
+
+    /**
+     * POST /series/views
+     */
+    recordView: async (payload: {
+        targetType: 'SERIES' | 'BOOK' | 'CHAPTER';
+        seriesId?: string;
+        bookId?: string;
+        chapterId?: string;
+    }): Promise<void> => {
+        try {
+            await api.post('/series/views', payload);
+        } catch {
+            // Non-blocking analytics
+        }
+    },
+
+    /**
+     * GET /series/:id/reviews
+     */
+    getReviews: async (idOrSlug: string): Promise<{
+        seriesId: string;
+        averageRating: number;
+        reviewCount: number;
+        reviews: Array<{ id: string; rating: number; comment: string | null; createdAt: string }>;
+    }> => {
+        const res = await api.get<any>(`/series/${encodeURIComponent(idOrSlug)}/reviews`);
+        return res.data;
+    },
+
+    /**
+     * POST /series/:id/reviews
+     */
+    submitReview: async (
+        idOrSlug: string,
+        rating: number,
+        comment?: string,
+    ): Promise<{ id: string; seriesId: string; rating: number; comment: string | null; createdAt: string }> => {
+        const res = await api.post<any>(`/series/${encodeURIComponent(idOrSlug)}/reviews`, {
+            rating,
+            comment,
+        });
+        return res.data;
+    },
 };

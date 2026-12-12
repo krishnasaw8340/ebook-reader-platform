@@ -11,7 +11,7 @@ export interface ThemeState {
     initTheme: () => void;
 }
 
-const STORAGE_KEY = 'kuroyomi_theme_preference';
+const STORAGE_KEY = 'eroticscan_theme_preference';
 
 /**
  * Detects the system operating system color scheme

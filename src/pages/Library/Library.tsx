@@ -1,192 +1,329 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bookmark, Compass, Clock, Unlock, BookOpen, Search, Sparkles, Coins } from 'lucide-react';
-import { useUser } from '../../contexts/UserContext';
-import { BookCard } from '../../components/common/BookCard';
+import { Bell, Bookmark, BookOpen, Compass, Search } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { useAuthStore } from '../../store/auth.store';
+import {
+  libraryService,
+  type BookReadingStatusType,
+  type FollowedSeriesItem,
+  type LibraryEntry,
+} from '../../services/libraryService';
+import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from './Library.module.css';
+
+type LibraryTab =
+  | 'all'
+  | 'favourites'
+  | 'currently_reading'
+  | 'want_to_read'
+  | 'completed'
+  | 'on_hold'
+  | 'dropped'
+  | 'following';
+
+const TABS: Array<{ id: LibraryTab; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'favourites', label: 'Favourites' },
+  { id: 'currently_reading', label: 'Currently Reading' },
+  { id: 'want_to_read', label: 'Want to Read' },
+  { id: 'completed', label: 'Completed' },
+  { id: 'on_hold', label: 'On Hold' },
+  { id: 'dropped', label: 'Dropped' },
+  { id: 'following', label: 'Followed Series' },
+];
 
 export const Library: React.FC = () => {
   const navigate = useNavigate();
-  const { bookSeries, books, chapters, chapterUnlocks, userLibrary, readingProgress, wallet, loading } = useUser();
-  const [activeTab, setActiveTab] = useState<'bookmarks' | 'history' | 'unlocked'>('bookmarks');
+  const { isAuthenticated } = useAuthStore();
+
+  const [activeTab, setActiveTab] = useState<LibraryTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sort, setSort] = useState<'recently_added' | 'recently_read'>('recently_added');
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<LibraryEntry[]>([]);
+  const [following, setFollowing] = useState<FollowedSeriesItem[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(false);
 
-  // Series that are saved in user library
-  const bookmarkedSeries = bookSeries.filter(series => {
-    const seriesBooks = books.filter(b => b.series_id === series.id || b.seriesId === series.id);
-    return seriesBooks.some(b => userLibrary.some(lib => lib.book_id === b.id));
-  });
-
-  // Series with reading history
-  const historySeries = bookSeries.filter(series => {
-    const seriesBooks = books.filter(b => b.series_id === series.id || b.seriesId === series.id);
-    return seriesBooks.some(b => readingProgress.some(p => p.book_id === b.id));
-  });
-
-  // Series with explicitly purchased chapter unlocks
-  const unlockedSeries = bookSeries.filter(series => {
-    const seriesBooks = books.filter(b => b.series_id === series.id || b.seriesId === series.id);
-    const seriesBookIds = new Set(seriesBooks.map(book => book.id));
-    const seriesChapterIds = new Set(
-      chapters
-        .filter(chapter => seriesBookIds.has(chapter.book_id || chapter.bookId || ''))
-        .map(chapter => chapter.id)
-    );
-    return chapterUnlocks.some(unlock => seriesChapterIds.has(unlock.chapter_id));
-  });
-
-  const getActiveList = () => {
-    let list = bookmarkedSeries;
-    if (activeTab === 'history') list = historySeries;
-    if (activeTab === 'unlocked') list = unlockedSeries;
-    
-    if (searchQuery.trim()) {
-      return list.filter(s => 
-        s.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-        (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
-      );
-    }
-    return list;
-  };
-
-  const currentDisplayList = getActiveList();
-  const emptyState = searchQuery
-    ? {
-        title: 'No Matching Titles',
-        description: `No ${activeTab === 'bookmarks' ? 'bookmarked' : activeTab === 'history' ? 'reading history' : 'unlocked'} titles match "${searchQuery}".`
+  const loadLibrary = async () => {
+    if (!isAuthenticated) return;
+    setLoading(true);
+    try {
+      if (activeTab === 'following') {
+        const list = await libraryService.getFollowing();
+        setFollowing(list);
+      } else {
+        const res = await libraryService.getLibrary({
+          tab: activeTab,
+          search: searchQuery.trim() || undefined,
+          sort,
+          page,
+          limit: 20,
+        });
+        setItems(res.data || []);
+        setTotalPages(Math.max(res.meta?.totalPages || 1, 1));
       }
-    : activeTab === 'bookmarks'
-      ? {
-          title: 'Your Library is Empty',
-          description: "You haven't bookmarked any titles yet. Browse the catalog to save a series here."
-        }
-      : activeTab === 'history'
-        ? {
-            title: 'No Reading History Yet',
-            description: 'Titles will appear here after you start reading.'
-          }
-        : {
-            title: 'No Unlocked Chapters Yet',
-            description: 'Chapters you unlock will be collected here.'
-          };
-
-  const getProgressPercent = (seriesId: string) => {
-    const seriesBooks = books.filter(b => b.series_id === seriesId || b.seriesId === seriesId);
-    const prog = readingProgress.find(p => seriesBooks.some(b => b.id === p.book_id));
-    if (!prog) return undefined;
-    return prog.progress_percent ?? 0;
+    } finally {
+      setLoading(false);
+    }
   };
+
+  useEffect(() => {
+    void loadLibrary();
+  }, [isAuthenticated, activeTab, searchQuery, sort, page]);
+
+  if (!isAuthenticated) {
+    return (
+      <div className={styles.library}>
+        <div className="main-container">
+          <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'My Library' }]} />
+          <div className={styles.emptyCard}>
+            <div className={styles.emptyIconCircle}>
+              <Bookmark size={32} />
+            </div>
+            <h2>Sign In to Access Your Personal Library</h2>
+            <p>Save favourites, organize reading statuses, follow series, and resume across devices.</p>
+            <button className={styles.btnBrowse} onClick={() => navigate('/login')}>
+              Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.library}>
       <div className="main-container">
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'My Library' }]} />
-        
-        {/* Library Header */}
+
         <div className={styles.headerSection}>
           <div className={styles.titleInfo}>
             <div className={styles.headerBadge}>
-              <Sparkles size={13} />
-              <span>Personal Collection</span>
+              <Bookmark size={12} /> Personal Collection
             </div>
             <h1>My Library</h1>
-            <p className={styles.subtitle}>Your saved titles, reading history, and unlocked chapters.</p>
-          </div>
-
-          {/* Quick Stats Strip */}
-          <div className={styles.statsStrip}>
-            <div className={styles.statBox}>
-              <span className={styles.statVal}>{bookmarkedSeries.length}</span>
-              <span className={styles.statLabel}>Bookmarks</span>
-            </div>
-            <div className={styles.statDivider} />
-            <div className={styles.statBox}>
-              <span className={styles.statVal}>{historySeries.length}</span>
-              <span className={styles.statLabel}>In Progress</span>
-            </div>
-            <div className={styles.statDivider} />
-            <div className={styles.statBox}>
-              <span className={`${styles.statVal} ${styles.coinColor}`}>
-                <Coins size={14} className={styles.statCoinIcon} />
-                {wallet?.balance || 0}
-              </span>
-              <span className={styles.statLabel}>Coins Available</span>
-            </div>
+            <p className={styles.subtitle}>
+              Organize your favourites, track reading status, and manage followed series.
+            </p>
           </div>
         </div>
 
-        {/* Filter Toolbar */}
         <div className={styles.toolbar}>
-          <div className={styles.tabs} role="tablist" aria-label="Library collections">
-            <button 
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'bookmarks'}
-              className={`${styles.tabBtn} ${activeTab === 'bookmarks' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('bookmarks')}
-            >
-              <Bookmark size={15} /> Bookmarks <span className={styles.tabCount}>{bookmarkedSeries.length}</span>
-            </button>
-            <button 
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'history'}
-              className={`${styles.tabBtn} ${activeTab === 'history' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('history')}
-            >
-              <Clock size={15} /> History <span className={styles.tabCount}>{historySeries.length}</span>
-            </button>
-            <button 
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'unlocked'}
-              className={`${styles.tabBtn} ${activeTab === 'unlocked' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('unlocked')}
-            >
-              <Unlock size={15} /> Unlocked <span className={styles.tabCount}>{unlockedSeries.length}</span>
-            </button>
-          </div>
-
-          <div className={styles.searchBox}>
-            <Search size={16} className={styles.searchIcon} />
-            <input 
-              type="text" 
-              placeholder="Search library..." 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Content Grid */}
-        {loading ? (
-          <div className={styles.emptyCard} role="status">
-            <p>Loading your collection…</p>
-          </div>
-        ) : currentDisplayList.length > 0 ? (
-          <div className={styles.grid}>
-            {currentDisplayList.map(series => (
-              <BookCard 
-                key={series.id} 
-                series={series} 
-                progressPercent={getProgressPercent(series.id)}
-              />
+          <div className={styles.tabs}>
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                className={`${styles.tabBtn} ${activeTab === t.id ? styles.activeTab : ''}`}
+                onClick={() => {
+                  setActiveTab(t.id);
+                  setPage(1);
+                }}
+              >
+                {t.label}
+              </button>
             ))}
           </div>
-        ) : (
-          <div className={styles.emptyCard}>
-            <div className={styles.emptyIconCircle}>
-              <BookOpen size={36} className={styles.emptyIcon} />
+
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className={styles.searchBox}>
+              <Search size={15} className={styles.searchIcon} />
+              <input
+                type="text"
+                placeholder="Search in library..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
+              />
             </div>
-            <h2>{emptyState.title}</h2>
-            <p>{emptyState.description}</p>
-            {!searchQuery && (
-              <button className={styles.btnBrowse} onClick={() => navigate('/browse')}>
-                <Compass size={16} /> Explore Catalog
-              </button>
+
+            {activeTab !== 'following' && (
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as 'recently_added' | 'recently_read')}
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--color-border)',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text-primary)',
+                  fontSize: '13px',
+                }}
+              >
+                <option value="recently_added">Recently Added</option>
+                <option value="recently_read">Recently Read</option>
+              </select>
             )}
           </div>
+        </div>
+
+        {loading ? (
+          <div className={styles.grid}>
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton-pulse" style={{ aspectRatio: '2 / 3', borderRadius: 12 }} />
+            ))}
+          </div>
+        ) : activeTab === 'following' ? (
+          following.length === 0 ? (
+            <div className={styles.emptyCard}>
+              <div className={styles.emptyIconCircle}>
+                <Bell size={32} />
+              </div>
+              <h2>No Followed Series Yet</h2>
+              <p>Follow a series to receive in-app notifications when new chapters release.</p>
+              <button className={styles.btnBrowse} onClick={() => navigate('/series')}>
+                <Compass size={16} /> Browse Series
+              </button>
+            </div>
+          ) : (
+            <div className={styles.grid}>
+              {following.map((s) => (
+                <article
+                  key={s.id}
+                  onClick={() => navigate(`/series/${s.slug || s.seriesId}`)}
+                  style={{
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ aspectRatio: '2 / 3', overflow: 'hidden' }}>
+                    <img
+                      src={s.coverUrl || getFallbackCoverUrl(s.name)}
+                      alt={s.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                  <div style={{ padding: '10px' }}>
+                    <div style={{ fontWeight: 600, fontSize: '13px', marginBottom: 6 }}>{s.name}</div>
+                    <button
+                      type="button"
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        await libraryService.unfollowSeries(s.seriesId);
+                        void loadLibrary();
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '6px 8px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--color-border)',
+                        background: 'transparent',
+                        color: 'var(--color-text-secondary)',
+                        fontSize: '11.5px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Unfollow
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )
+        ) : items.length === 0 ? (
+          <div className={styles.emptyCard}>
+            <div className={styles.emptyIconCircle}>
+              <BookOpen size={32} />
+            </div>
+            <h2>Your Library Shelf Is Empty</h2>
+            <p>Discover stories and save them to your favourites or set a reading status.</p>
+            <button className={styles.btnBrowse} onClick={() => navigate('/browse')}>
+              <Compass size={16} /> Discover Stories
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className={styles.grid}>
+              {items.map((item) => (
+                <article
+                  key={item.bookId}
+                  onClick={() =>
+                    navigate(
+                      item.seriesId
+                        ? `/series/book/${item.slug || item.bookId}`
+                        : `/book/${item.slug || item.bookId}`,
+                    )
+                  }
+                  style={{
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '12px',
+                    overflow: 'hidden',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <div style={{ aspectRatio: '2 / 3', overflow: 'hidden', position: 'relative' }}>
+                    <img
+                      src={item.coverUrl || getFallbackCoverUrl(item.title)}
+                      alt={item.title}
+                      loading="lazy"
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  </div>
+                  <div style={{ padding: '10px', display: 'flex', flexDirection: 'column', gap: '6px', flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-text-primary)' }}>
+                      {item.title}
+                    </div>
+                    <select
+                      value={item.readingStatus || ''}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={async (e) => {
+                        const val = e.target.value as BookReadingStatusType;
+                        if (!val) return;
+                        await libraryService.setBookStatus(item.bookId, val);
+                        void loadLibrary();
+                      }}
+                      style={{
+                        padding: '4px 6px',
+                        borderRadius: '6px',
+                        border: '1px solid var(--color-border)',
+                        background: 'var(--color-bg-primary)',
+                        color: 'var(--color-text-secondary)',
+                        fontSize: '11px',
+                      }}
+                    >
+                      <option value="">Set status...</option>
+                      <option value="WANT_TO_READ">Want to Read</option>
+                      <option value="CURRENTLY_READING">Currently Reading</option>
+                      <option value="COMPLETED">Completed</option>
+                      <option value="ON_HOLD">On Hold</option>
+                      <option value="DROPPED">Dropped</option>
+                    </select>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '24px' }}>
+                <button
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className={styles.tabBtn}
+                >
+                  Previous
+                </button>
+                <span style={{ alignSelf: 'center', fontSize: '13px', color: 'var(--color-text-secondary)' }}>
+                  Page {page} of {totalPages}
+                </span>
+                <button
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => p + 1)}
+                  className={styles.tabBtn}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

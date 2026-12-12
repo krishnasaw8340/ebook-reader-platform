@@ -14,6 +14,7 @@ interface BookCardProps {
   showChapters?: boolean;
   badge?: string;
   format?: string;
+  onClick?: () => void;
 }
 
 export const BookCard: React.FC<BookCardProps> = ({ 
@@ -23,7 +24,8 @@ export const BookCard: React.FC<BookCardProps> = ({
   rankingNumber,
   showChapters = false,
   badge,
-  format = 'NA'
+  format = 'NA',
+  onClick,
 }) => {
   const navigate = useNavigate();
   const { books, chapters, userLibrary, toggleBookmark } = useUser();
@@ -63,7 +65,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   return (
     <div 
       className={`${styles.card} ${compact ? styles.compact : ''}`}
-      onClick={() => navigate(`/series/${series.slug || series.id}`)}
+      onClick={() => (onClick ? onClick() : navigate(`/series/${series.slug || series.id}`))}
     >
       {/* Cover Container */}
       <div className={styles.coverWrapper}>

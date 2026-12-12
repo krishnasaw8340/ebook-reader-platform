@@ -105,8 +105,22 @@
 
 .seriesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .seriesGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.15rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .seriesGrid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.35rem;
+  }
 }
 
 .seriesCard {
@@ -128,8 +142,8 @@
 
 .coverWrapper {
   position: relative;
-  aspect-ratio: 3 / 4;
-  background: rgba(15, 23, 42, 0.8);
+  aspect-ratio: 2 / 3;
+  background: var(--color-surface-elevated);
   overflow: hidden;
 }
 
@@ -228,10 +242,10 @@
 
 .heroCover {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 2 / 3;
   border-radius: 12px;
   overflow: hidden;
-  background: rgba(15, 23, 42, 0.8);
+  background: var(--color-surface-elevated);
 }
 
 .heroCover img {
@@ -288,8 +302,22 @@
 
 .booksGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1.35rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .booksGrid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.15rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .booksGrid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1.35rem;
+  }
 }
 
 .bookChaptersBox {

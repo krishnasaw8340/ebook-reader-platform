@@ -1,0 +1,162 @@
+.root {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  background-color: #0D0E12;
+}
+
+.rowsContainer {
+  position: absolute;
+  inset: -16px -24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  transform: rotate(-3deg) scale(1.06);
+  transform-origin: center center;
+}
+
+.row {
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+}
+
+.desktopOnlyRow {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .rowsContainer {
+    gap: 16px;
+  }
+
+  .desktopOnlyRow {
+    display: flex;
+  }
+}
+
+.track {
+  display: flex;
+  gap: 10px;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (min-width: 768px) {
+  .track {
+    gap: 14px;
+  }
+}
+
+.tile {
+  flex: 0 0 auto;
+  width: 92px;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #19171D;
+  border: 1px solid rgba(48, 49, 58, 0.55);
+}
+
+@media (min-width: 768px) {
+  .tile {
+    width: 132px;
+    border-radius: 12px;
+  }
+}
+
+.coverImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.72;
+  filter: brightness(0.55) saturate(0.95);
+}
+
+.trackLeft {
+  animation-name: mangaScrollLeft;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.trackRight {
+  animation-name: mangaScrollRight;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* Calm, slow drift across 3x-repeated tracks */
+.dur52 { animation-duration: 170s; }
+.dur58 { animation-duration: 185s; }
+.dur64 { animation-duration: 200s; }
+.dur68 { animation-duration: 215s; }
+.dur78 { animation-duration: 230s; }
+
+@media (min-width: 768px) {
+  .dur52 { animation-duration: 140s; }
+  .dur58 { animation-duration: 155s; }
+  .dur64 { animation-duration: 165s; }
+  .dur68 { animation-duration: 180s; }
+  .dur78 { animation-duration: 195s; }
+}
+
+@keyframes mangaScrollLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes mangaScrollRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Atmospheric eroticScan theme overlay */
+.atmosphericOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay_light .atmosphericOverlay {
+  background:
+    radial-gradient(ellipse at top right, rgba(42, 16, 46, 0.45) 0%, transparent 65%),
+    radial-gradient(ellipse at 25% 65%, rgba(13, 14, 18, 0.72) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(13, 14, 18, 0.42) 0%, rgba(13, 14, 18, 0.68) 48%, rgba(13, 14, 18, 0.88) 80%, #0D0E12 100%);
+}
+
+.overlay_medium .atmosphericOverlay {
+  background:
+    radial-gradient(ellipse at top right, rgba(42, 16, 46, 0.48) 0%, transparent 65%),
+    radial-gradient(ellipse at bottom left, rgba(233, 30, 99, 0.14) 0%, transparent 55%),
+    linear-gradient(180deg, rgba(13, 14, 18, 0.40) 0%, rgba(13, 14, 18, 0.66) 70%, rgba(13, 14, 18, 0.92) 100%);
+}
+
+.overlay_heavy .atmosphericOverlay {
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(233, 30, 99, 0.16) 0%, transparent 55%),
+    radial-gradient(ellipse at 75% 80%, rgba(42, 16, 46, 0.62) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(13, 14, 18, 0.62) 0%, rgba(13, 14, 18, 0.78) 65%, rgba(13, 14, 18, 0.92) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trackLeft,
+  .trackRight {
+    animation: none !important;
+    transform: translate3d(0, 0, 0) !important;
+  }
+}

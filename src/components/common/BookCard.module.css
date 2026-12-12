@@ -20,11 +20,11 @@
   position: relative;
   width: 100%;
   aspect-ratio: 2 / 3;
-  border-radius: var(--radius-lg, 12px);
+  border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--color-border);
   background-color: var(--color-surface);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--color-shadow-sm);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -246,7 +246,7 @@
 
 .title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   color: var(--color-text-primary);
   display: -webkit-box;
@@ -271,7 +271,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   font-weight: 500;
   font-size: 11px;
 }
@@ -285,7 +285,7 @@
 
 .chapterCount {
   font-size: 11px;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   font-weight: 500;
 }
 
