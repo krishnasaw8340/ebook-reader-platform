@@ -51,7 +51,7 @@
     font-weight: 600;
     cursor: pointer;
     transition: var(--transition-fast);
-    box-shadow: 0 4px 14px rgba(230, 57, 70, 0.35);
+    box-shadow: 0 4px 14px rgba(233, 30, 99, 0.35);
     border: none;
     min-height: 40px;
     touch-action: manipulation;
@@ -61,7 +61,7 @@
 .btnPrimary:hover {
     background: #ff4757;
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(230, 57, 70, 0.45);
+    box-shadow: 0 6px 18px rgba(233, 30, 99, 0.45);
 }
 
 .btnPrimary:active {
@@ -739,7 +739,7 @@
 
 .dropzone:hover, .dropzoneActive {
     border-color: var(--primary);
-    background: rgba(230, 57, 70, 0.04);
+    background: rgba(233, 30, 99, 0.04);
 }
 
 .dropzoneIcon {
@@ -777,7 +777,7 @@
 .spinner {
     width: 32px;
     height: 32px;
-    border: 3px solid rgba(230, 57, 70, 0.2);
+    border: 3px solid rgba(233, 30, 99, 0.2);
     border-top-color: var(--primary);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;

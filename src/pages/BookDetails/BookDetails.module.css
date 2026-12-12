@@ -262,7 +262,7 @@
 }
 
 .btnReadPrimary {
-  background: linear-gradient(135deg, var(--color-brand-primary), #d62839);
+  background: linear-gradient(135deg, var(--color-brand-primary), #880E4F);
   color: #ffffff;
   border: none;
   padding: 11px 24px;
@@ -274,13 +274,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 16px rgba(230, 57, 70, 0.45);
+  box-shadow: 0 4px 16px rgba(233, 30, 99, 0.45);
   transition: all var(--transition-fast);
 }
 
 .btnReadPrimary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 22px rgba(230, 57, 70, 0.6);
+  box-shadow: 0 6px 22px rgba(233, 30, 99, 0.6);
 }
 
 .btnBookmark {
@@ -524,7 +524,7 @@
 
 .chapterRowItem:hover {
   background-color: var(--color-surface-hover);
-  border-color: rgba(230, 57, 70, 0.4);
+  border-color: rgba(233, 30, 99, 0.4);
   transform: translateX(3px);
 }
 

@@ -84,7 +84,7 @@ export const SeriesList: React.FC = () => {
 
         <div className={styles.headerBlock}>
           <div className={styles.titleRow}>
-            <Layers size={26} color="#ef4444" />
+            <Layers size={26} color="var(--color-primary)" />
             <h1>Manga & Ebook Series</h1>
           </div>
           <p className={styles.subtitle}>

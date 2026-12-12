@@ -291,7 +291,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(135deg, #e63946 0%, #ff5e62 100%);
+  background: linear-gradient(135deg, #E91E63 0%, #F23878 100%);
   color: #ffffff;
   padding: 12px 24px;
   border-radius: 10px;
@@ -300,13 +300,13 @@
   cursor: pointer;
   border: none;
   margin-top: 12px;
-  box-shadow: 0 4px 16px rgba(230, 57, 70, 0.35);
+  box-shadow: 0 4px 16px rgba(233, 30, 99, 0.35);
   transition: all 0.2s ease;
 }
 
 .btnBrowse:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(230, 57, 70, 0.5);
+  box-shadow: 0 6px 20px rgba(233, 30, 99, 0.5);
 }
 
 @media (max-width: 640px) {

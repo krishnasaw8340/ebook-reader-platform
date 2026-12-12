@@ -78,9 +78,9 @@
 }
 
 .backBtn:hover {
-  background: rgba(230, 57, 70, 0.2);
-  border-color: rgba(230, 57, 70, 0.5);
-  color: #ff5e62;
+  background: rgba(233, 30, 99, 0.2);
+  border-color: rgba(233, 30, 99, 0.5);
+  color: #F23878;
   transform: translateX(-2px);
 }
 
@@ -103,7 +103,7 @@
 }
 
 .seriesBreadcrumb:hover {
-  color: var(--primary, #e63946);
+  color: var(--primary, #E91E63);
   text-decoration: underline;
 }
 
@@ -140,8 +140,8 @@
 }
 
 .chaptersDrawerBtn:hover {
-  background: rgba(230, 57, 70, 0.15);
-  border-color: rgba(230, 57, 70, 0.4);
+  background: rgba(233, 30, 99, 0.15);
+  border-color: rgba(233, 30, 99, 0.4);
   color: #ffffff;
 }
 
@@ -149,9 +149,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: rgba(230, 57, 70, 0.12);
-  border: 1px solid rgba(230, 57, 70, 0.3);
-  color: #ff5e62;
+  background: rgba(233, 30, 99, 0.12);
+  border: 1px solid rgba(233, 30, 99, 0.3);
+  color: #F23878;
   font-size: 10px;
   font-weight: 800;
   padding: 4px 8px;
@@ -182,9 +182,9 @@
 }
 
 .activeBookmark {
-  color: #e63946 !important;
-  background-color: rgba(230, 57, 70, 0.15) !important;
-  border-color: rgba(230, 57, 70, 0.4) !important;
+  color: #E91E63 !important;
+  background-color: rgba(233, 30, 99, 0.15) !important;
+  border-color: rgba(233, 30, 99, 0.4) !important;
 }
 
 .walletBadge {
@@ -375,7 +375,7 @@
   margin: 40px auto 20px;
   padding: 32px 24px;
   background: linear-gradient(180deg, rgba(24, 28, 38, 0.9) 0%, rgba(15, 18, 26, 0.95) 100%);
-  border: 1px solid rgba(230, 57, 70, 0.25);
+  border: 1px solid rgba(233, 30, 99, 0.25);
   border-radius: 16px;
   text-align: center;
   display: flex;
@@ -388,9 +388,9 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(230, 57, 70, 0.15);
-  border: 1px solid rgba(230, 57, 70, 0.3);
-  color: #ff5e62;
+  background: rgba(233, 30, 99, 0.15);
+  border: 1px solid rgba(233, 30, 99, 0.3);
+  color: #F23878;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -418,19 +418,19 @@
   justify-content: center;
   gap: 10px;
   padding: 14px 24px;
-  background: linear-gradient(135deg, #e63946 0%, #ff5e62 100%);
+  background: linear-gradient(135deg, #E91E63 0%, #F23878 100%);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
   border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(230, 57, 70, 0.35);
+  box-shadow: 0 6px 20px rgba(233, 30, 99, 0.35);
   transition: all 0.2s ease;
 }
 
 .btnNextChapterBig:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(230, 57, 70, 0.5);
+  box-shadow: 0 8px 24px rgba(233, 30, 99, 0.5);
 }
 
 .btnBackToSeries {
@@ -493,8 +493,8 @@
 }
 
 .navChevronBtn:hover:not(.disabledChevron) {
-  background: rgba(230, 57, 70, 0.25);
-  border-color: rgba(230, 57, 70, 0.6);
+  background: rgba(233, 30, 99, 0.25);
+  border-color: rgba(233, 30, 99, 0.6);
   color: #ffffff;
   transform: scale(1.08);
 }
@@ -567,17 +567,17 @@
   padding: 14px;
   font-weight: 700;
   font-size: 14px;
-  background: linear-gradient(135deg, #e63946 0%, #ff5e62 100%);
+  background: linear-gradient(135deg, #E91E63 0%, #F23878 100%);
   color: #ffffff;
   border-radius: 10px;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(230, 57, 70, 0.35);
+  box-shadow: 0 6px 20px rgba(233, 30, 99, 0.35);
   transition: all 0.2s ease;
 }
 
 .btnUnlock:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(230, 57, 70, 0.5);
+  box-shadow: 0 8px 25px rgba(233, 30, 99, 0.5);
 }
 
 .lockWallet {
@@ -619,8 +619,8 @@
 
 .progressFill {
   height: 100%;
-  background: linear-gradient(90deg, #e63946, #ff5e62);
-  box-shadow: 0 0 10px rgba(230, 57, 70, 0.6);
+  background: linear-gradient(90deg, #E91E63, #F23878);
+  box-shadow: 0 0 10px rgba(233, 30, 99, 0.6);
   transition: width 0.15s ease-out;
 }
 
@@ -657,8 +657,8 @@
 }
 
 .chapterNavBtn:hover:not(:disabled) {
-  background-color: rgba(230, 57, 70, 0.2);
-  border-color: rgba(230, 57, 70, 0.5);
+  background-color: rgba(233, 30, 99, 0.2);
+  border-color: rgba(233, 30, 99, 0.5);
   color: #ffffff;
 }
 
@@ -678,7 +678,7 @@
 
 .sliderControl input {
   width: 120px;
-  accent-color: #e63946;
+  accent-color: #E91E63;
   cursor: pointer;
 }
 
@@ -765,8 +765,8 @@
 }
 
 .drawerCloseBtn:hover {
-  background: rgba(230, 57, 70, 0.2);
-  color: #ff5e62;
+  background: rgba(233, 30, 99, 0.2);
+  color: #F23878;
 }
 
 .drawerChapterList {
@@ -800,9 +800,9 @@
 }
 
 .drawerActiveChapter {
-  background: rgba(230, 57, 70, 0.15) !important;
-  border-color: rgba(230, 57, 70, 0.4) !important;
-  color: #ff5e62 !important;
+  background: rgba(233, 30, 99, 0.15) !important;
+  border-color: rgba(233, 30, 99, 0.4) !important;
+  color: #F23878 !important;
   font-weight: 700;
 }
 

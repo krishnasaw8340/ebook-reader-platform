@@ -44,6 +44,17 @@ a {
   text-decoration: none;
 }
 
+.berkshire-swash-regular {
+  font-family: "Berkshire Swash", serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 button, input, textarea, select {
   font-family: inherit;
   background: none;

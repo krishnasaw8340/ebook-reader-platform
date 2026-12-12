@@ -29,8 +29,8 @@
 }
 
 .card:hover .coverWrapper {
-  border-color: rgba(230, 57, 70, 0.45);
-  box-shadow: 0 8px 24px rgba(230, 57, 70, 0.15), 0 4px 12px rgba(0, 0, 0, 0.35);
+  border-color: rgba(233, 30, 99, 0.45);
+  box-shadow: 0 8px 24px rgba(233, 30, 99, 0.15), 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 .cover {
@@ -75,10 +75,10 @@
 }
 
 .topThree {
-  background: linear-gradient(135deg, #e63946, #b91c1c);
+  background: linear-gradient(135deg, #E91E63, #880E4F);
   color: #ffffff;
   border-color: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 2px 8px rgba(230, 57, 70, 0.4);
+  box-shadow: 0 2px 8px rgba(233, 30, 99, 0.4);
 }
 
 .rankingFlame {
@@ -167,13 +167,13 @@
 .bookmarked {
   opacity: 1 !important;
   color: #ffffff !important;
-  background-color: var(--color-brand-primary, #e63946) !important;
+  background-color: var(--color-brand-primary, #E91E63) !important;
   border-color: transparent !important;
-  box-shadow: 0 2px 8px rgba(230, 57, 70, 0.4);
+  box-shadow: 0 2px 8px rgba(233, 30, 99, 0.4);
 }
 
 .bookmarkBtn:hover {
-  background-color: var(--color-brand-primary, #e63946);
+  background-color: var(--color-brand-primary, #E91E63);
   color: #ffffff;
   transform: scale(1.08);
 }
@@ -231,7 +231,7 @@
 
 .progressBar {
   height: 100%;
-  background-color: var(--color-brand-primary, #e63946);
+  background-color: var(--color-brand-primary, #E91E63);
   transition: width 0.3s ease;
 }
 
@@ -257,7 +257,7 @@
 }
 
 .card:hover .title {
-  color: var(--color-brand-primary, #e63946);
+  color: var(--color-brand-primary, #E91E63);
 }
 
 .metaRow {
@@ -291,7 +291,7 @@
 
 .progress {
   font-weight: 600;
-  color: var(--color-brand-primary, #e63946);
+  color: var(--color-brand-primary, #E91E63);
   font-size: 11px;
 }
 
@@ -318,9 +318,9 @@
 }
 
 .chapterBtn:hover {
-  background-color: var(--color-brand-primary-subtle, rgba(230, 57, 70, 0.12));
-  border-color: var(--color-brand-primary, #e63946);
-  color: var(--color-brand-primary, #e63946);
+  background-color: var(--color-brand-primary-subtle, rgba(233, 30, 99, 0.12));
+  border-color: var(--color-brand-primary, #E91E63);
+  color: var(--color-brand-primary, #E91E63);
   transform: translateX(2px);
 }
 

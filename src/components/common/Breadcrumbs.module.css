@@ -42,7 +42,7 @@
 }
 
 .link:hover {
-  color: var(--color-brand-primary, #e63946);
+  color: var(--color-brand-primary, #E91E63);
 }
 
 .homeIcon {

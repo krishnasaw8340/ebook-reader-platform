@@ -1,7 +1,7 @@
 import type { Book, BookSeries } from '../types';
 
 /** Displays an explicit NA label when no original cover artwork is available. */
-export const getFallbackCoverUrl = (title: string = 'Manga', subtitle: string = 'KuroYomi'): string => {
+export const getFallbackCoverUrl = (title: string = 'Manga', subtitle: string = 'eroticScan'): string => {
     const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 460" width="320" height="460">
   <rect width="320" height="460" fill="#e5e7eb" />

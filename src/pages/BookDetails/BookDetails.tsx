@@ -201,7 +201,7 @@ export const BookDetails: React.FC = () => {
     if (navigator.share) {
       navigator.share({
         title: displayTitle,
-        text: `Read ${displayTitle} on KuroYomi Manga Platform`,
+        text: `Read ${displayTitle} on eroticScan`,
         url: window.location.href,
       }).catch(() => {});
     } else {

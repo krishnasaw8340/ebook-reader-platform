@@ -1,88 +1,94 @@
 /**
- * KuroYomi Design System - Semantic Theme Tokens
- * Defines semantic color assignments for Dark Mode and Light Mode,
+ * eroticScan Design System - Semantic Theme Tokens
+ * Defines semantic color assignments for Dark Mode (default) and Light Mode,
  * plus backward-compatible aliases for existing codebase styling.
  */
 
 /* ============================================================ */
-/* DARK THEME (Default)                                         */
+/* DARK THEME (Official eroticScan Default)                     */
 /* ============================================================ */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
   /* 1. Backgrounds */
-  --color-bg-primary: #0F0F0F;
-  --color-bg-secondary: #161616;
-  --color-bg-tertiary: #1C1C1C;
-  --color-surface: #1A1A1A;
-  --color-surface-elevated: #222222;
+  --color-background: #0D0E12;
+  --color-bg-primary: #0D0E12;
+  --color-bg-secondary: #13141A;
+  --color-bg-tertiary: #1B1C24;
+  --color-surface: #17181F;
+  --color-surface-elevated: #202127;
   --color-surface-hover: rgba(255, 255, 255, 0.05);
   --color-surface-active: rgba(255, 255, 255, 0.08);
-  --color-surface-sunken: #0A0A0A;
+  --color-surface-sunken: #090A0D;
 
   /* 2. Text & Typography */
-  --color-text-primary: #F0F0F0;
-  --color-text-secondary: #999999;
-  --color-text-muted: #666666;
-  --color-text-disabled: #444444;
-  --color-text-inverse: #0D0D0D;
+  --color-text-primary: #F8F8FA;
+  --color-text-secondary: #A8A8B3;
+  --color-text-muted: #787885;
+  --color-text-disabled: #4B4C58;
+  --color-text-inverse: #0D0E12;
 
   /* 3. Brand & Accent */
-  --color-brand-primary: var(--palette-crimson-500);
-  --color-brand-primary-hover: var(--palette-crimson-600);
-  --color-brand-primary-active: var(--palette-crimson-700);
-  --color-brand-primary-rgb: var(--palette-crimson-rgb);
-  --color-brand-primary-subtle: rgba(230, 57, 70, 0.10);
-  --color-brand-secondary: #2B2D42;
+  --color-brand-primary: #E91E63;
+  --color-brand-primary-hover: #F23878;
+  --color-brand-primary-active: #880E4F;
+  --color-brand-primary-rgb: 233, 30, 99;
+  --color-brand-primary-subtle: rgba(233, 30, 99, 0.12);
+  --color-brand-secondary: #2A102E;
+  --color-burgundy: #880E4F;
+  --color-plum: #2A102E;
   --color-brand-coin: var(--palette-gold-500);
   --color-brand-coin-subtle: rgba(255, 215, 0, 0.10);
 
   /* 4. Borders & Dividers */
-  --color-border: rgba(255, 255, 255, 0.08);
-  --color-border-subtle: rgba(255, 255, 255, 0.04);
-  --color-border-strong: rgba(255, 255, 255, 0.14);
-  --color-border-hover: rgba(255, 255, 255, 0.20);
+  --color-border: #30313A;
+  --color-border-subtle: rgba(255, 255, 255, 0.06);
+  --color-border-strong: #424452;
+  --color-border-hover: rgba(233, 30, 99, 0.45);
 
   /* 5. Status */
-  --color-status-success: var(--palette-emerald-500);
-  --color-status-success-subtle: rgba(46, 204, 113, 0.10);
-  --color-status-warning: var(--palette-amber-500);
-  --color-status-warning-subtle: rgba(243, 156, 18, 0.10);
-  --color-status-error: var(--palette-rose-500);
-  --color-status-error-subtle: rgba(231, 76, 60, 0.10);
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-status-success: #22C55E;
+  --color-status-success-subtle: rgba(34, 197, 94, 0.12);
+  --color-status-warning: #F59E0B;
+  --color-status-warning-subtle: rgba(245, 158, 11, 0.12);
+  --color-status-error: #EF4444;
+  --color-status-error-subtle: rgba(239, 68, 68, 0.12);
   --color-status-info: var(--palette-blue-500);
-  --color-status-info-subtle: rgba(59, 130, 246, 0.10);
+  --color-status-info-subtle: rgba(59, 130, 246, 0.12);
 
   /* 6. Interaction & Focus */
-  --color-interaction-focus: var(--palette-crimson-500);
-  --color-interaction-focus-ring: rgba(230, 57, 70, 0.30);
-  --color-interaction-selected: rgba(230, 57, 70, 0.12);
-  --color-interaction-hover: rgba(255, 255, 255, 0.03);
+  --color-interaction-focus: #E91E63;
+  --color-interaction-focus-ring: rgba(233, 30, 99, 0.30);
+  --color-interaction-selected: rgba(233, 30, 99, 0.14);
+  --color-interaction-hover: rgba(255, 255, 255, 0.04);
 
   /* 7. Overlays */
-  --color-overlay: rgba(0, 0, 0, 0.65);
-  --color-overlay-heavy: rgba(0, 0, 0, 0.85);
-  --color-glass-bg: rgba(15, 15, 15, 0.92);
-  --color-glass-border: rgba(255, 255, 255, 0.06);
+  --color-overlay: rgba(13, 14, 18, 0.70);
+  --color-overlay-heavy: rgba(13, 14, 18, 0.88);
+  --color-glass-bg: rgba(13, 14, 18, 0.94);
+  --color-glass-border: #30313A;
 
-  /* 8. Shadows — subtle, not dramatic */
-  --color-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --color-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --color-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
+  /* 8. Shadows — subtle */
+  --color-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --color-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.40);
+  --color-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.50);
   --color-shadow-glow: none;
 
   /* 9. Manga Reader Specific */
-  --color-reader-bg: #000000;
-  --color-reader-surface: #121212;
-  --color-reader-overlay: rgba(0, 0, 0, 0.82);
-  --color-reader-controls: #1E1E1E;
-  --color-reader-text: #FFFFFF;
-  --color-reader-progress: var(--palette-crimson-500);
+  --color-reader-bg: #0D0E12;
+  --color-reader-surface: #17181F;
+  --color-reader-overlay: rgba(13, 14, 18, 0.88);
+  --color-reader-controls: #202127;
+  --color-reader-text: #F8F8FA;
+  --color-reader-progress: #E91E63;
 
   /* 10. Shimmer Skeleton */
-  --color-shimmer-base: #1A1A1C;
-  --color-shimmer-highlight: #28282E;
+  --color-shimmer-base: #17181F;
+  --color-shimmer-highlight: #202127;
 }
 
 /* ============================================================ */
@@ -108,13 +114,15 @@
   --color-text-disabled: #D1D5DB;
   --color-text-inverse: #FFFFFF;
 
-  /* 3. Brand & Accent (Preserving signature manga crimson) */
-  --color-brand-primary: var(--palette-crimson-500);
-  --color-brand-primary-hover: var(--palette-crimson-600);
-  --color-brand-primary-active: var(--palette-crimson-700);
-  --color-brand-primary-rgb: var(--palette-crimson-rgb);
-  --color-brand-primary-subtle: rgba(230, 57, 70, 0.07);
-  --color-brand-secondary: #1F2937;
+  /* 3. Brand & Accent (Preserving eroticScan pink/burgundy/plum) */
+  --color-brand-primary: #E91E63;
+  --color-brand-primary-hover: #F23878;
+  --color-brand-primary-active: #880E4F;
+  --color-brand-primary-rgb: 233, 30, 99;
+  --color-brand-primary-subtle: rgba(233, 30, 99, 0.08);
+  --color-brand-secondary: #2A102E;
+  --color-burgundy: #880E4F;
+  --color-plum: #2A102E;
   --color-brand-coin: #B45309;
   --color-brand-coin-subtle: rgba(245, 158, 11, 0.10);
 
@@ -136,8 +144,8 @@
 
   /* 6. Interaction & Focus */
   --color-interaction-focus: var(--palette-crimson-500);
-  --color-interaction-focus-ring: rgba(230, 57, 70, 0.20);
-  --color-interaction-selected: rgba(230, 57, 70, 0.06);
+  --color-interaction-focus-ring: rgba(233, 30, 99, 0.20);
+  --color-interaction-selected: rgba(233, 30, 99, 0.06);
   --color-interaction-hover: rgba(0, 0, 0, 0.02);
 
   /* 7. Overlays */

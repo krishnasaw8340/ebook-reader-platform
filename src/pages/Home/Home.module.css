@@ -56,7 +56,7 @@
 .searchInput:focus {
   border-color: var(--color-brand-primary);
   background-color: var(--color-surface-elevated);
-  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.15);
+  box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.15);
 }
 
 .searchClear {
@@ -106,7 +106,7 @@
   background-color: var(--color-brand-primary) !important;
   border-color: var(--color-brand-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(230, 57, 70, 0.35);
+  box-shadow: 0 2px 8px rgba(233, 30, 99, 0.35);
 }
 
 /* ============================================================ */
@@ -353,25 +353,25 @@
 }
 
 .heroBtnRead {
-  background: linear-gradient(135deg, var(--color-brand-primary), #d62839);
+  background: var(--color-primary);
   color: #ffffff;
   border: none;
   padding: 10px 22px;
   border-radius: var(--radius-sm);
   font-family: var(--font-heading);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   display: flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 4px 14px rgba(230, 57, 70, 0.4);
+  box-shadow: var(--color-shadow-sm);
   transition: all var(--transition-fast);
 }
 
 .heroBtnRead:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(230, 57, 70, 0.55);
+  background: var(--color-primary-hover);
+  transform: translateY(-1px);
 }
 
 .heroBtnBookmark {
@@ -395,9 +395,9 @@
 }
 
 .heroBtnBookmarked {
-  background: rgba(230, 57, 70, 0.2) !important;
+  background: rgba(233, 30, 99, 0.2) !important;
   border-color: var(--color-brand-primary) !important;
-  color: #ff6b6b !important;
+  color: #F23878 !important;
 }
 
 .heroBtnDetails {
@@ -602,7 +602,7 @@
   background-color: var(--color-surface-elevated) !important;
   border-color: var(--color-brand-primary) !important;
   color: var(--color-brand-primary) !important;
-  box-shadow: 0 2px 8px rgba(230, 57, 70, 0.15);
+  box-shadow: 0 2px 8px rgba(233, 30, 99, 0.15);
 }
 
 .sectionHeader {

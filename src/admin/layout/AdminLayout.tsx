@@ -65,9 +65,9 @@ export const AdminLayout: React.FC = () => {
             <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ''}`}>
                 <div className={styles.sidebarBrand}>
                     <div className={styles.brandLogoGroup} onClick={() => { setMobileOpen(false); navigate('/admin/dashboard'); }} style={{ cursor: 'pointer' }}>
-                        <div className={styles.brandLogo}>黒</div>
+                        <img src="/Logo/logoEroticScan.svg" alt="eroticScan Logo" className={styles.brandLogoImg} />
                         <div className={styles.brandText}>
-                            <div className={styles.brandName}>Kuro<span>Yomi</span></div>
+                            <div className={`${styles.brandName} berkshire-swash-regular`}>erotic<span>Scan</span></div>
                             <div className={styles.adminTag}><Shield size={10} style={{ display: 'inline', marginRight: 3 }} />CMS Portal</div>
                         </div>
                     </div>
@@ -148,7 +148,7 @@ export const AdminLayout: React.FC = () => {
                                 className={styles.adminAvatar}
                             />
                             <div className={styles.adminInfo}>
-                                <span className={styles.adminEmail}>{user?.email || 'admin@kuroyomi.com'}</span>
+                                <span className={styles.adminEmail}>{user?.email || 'admin@eroticscan.com'}</span>
                                 <span className={styles.adminRoleBadge}>Administrator</span>
                             </div>
                         </div>

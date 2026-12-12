@@ -1,5 +1,5 @@
 /**
- * KuroYomi Design System - Primitive Design Tokens
+ * eroticScan Design System - Primitive Design Tokens
  * Global primitive palettes, elevation scales, radii, typography, and motion definitions.
  */
 
@@ -25,17 +25,17 @@
   --palette-neutral-950: #0D0D0D;
   --palette-neutral-1000: #000000;
 
-  /* Brand Crimson Scale (Manga signature primary) */
-  --palette-crimson-100: #FFECEE;
-  --palette-crimson-200: #FFCCD1;
-  --palette-crimson-300: #FFA8B1;
-  --palette-crimson-400: #FF707E;
-  --palette-crimson-500: #E63946; /* Base Brand */
-  --palette-crimson-600: #D62839;
-  --palette-crimson-700: #B91C1C;
-  --palette-crimson-800: #991B1B;
-  --palette-crimson-900: #7F1D1D;
-  --palette-crimson-rgb: 230, 57, 70;
+  /* Brand Pink / Burgundy / Plum Scale (eroticScan signature palette) */
+  --palette-crimson-100: #FCE4EC;
+  --palette-crimson-200: #F8BBD0;
+  --palette-crimson-300: #F48FB1;
+  --palette-crimson-400: #F23878;
+  --palette-crimson-500: #E91E63; /* Official Primary */
+  --palette-crimson-600: #D81B60;
+  --palette-crimson-700: #880E4F; /* Official Burgundy */
+  --palette-crimson-800: #560027;
+  --palette-crimson-900: #2A102E; /* Official Plum */
+  --palette-crimson-rgb: 233, 30, 99;
 
   /* Status Colors */
   --palette-emerald-400: #34D399;
@@ -55,7 +55,8 @@
   /* ============================================================ */
   /* 2. TYPOGRAPHY & LAYOUT                                       */
   /* ============================================================ */
-  --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-brand: "Berkshire Swash", serif;
+  --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 

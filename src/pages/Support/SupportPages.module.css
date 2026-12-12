@@ -16,7 +16,7 @@
   transform: translateX(-50%);
   width: 900px;
   height: 380px;
-  background: radial-gradient(circle at center, rgba(230, 57, 70, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+  background: radial-gradient(circle at center, rgba(233, 30, 99, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -53,9 +53,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  background-color: var(--color-brand-primary-subtle, rgba(230, 57, 70, 0.12));
-  color: var(--color-brand-primary, #E63946);
-  border: 1px solid rgba(230, 57, 70, 0.25);
+  background-color: var(--color-brand-primary-subtle, rgba(233, 30, 99, 0.12));
+  color: var(--color-brand-primary, #E91E63);
+  border: 1px solid rgba(233, 30, 99, 0.25);
 }
 
 .metaText {
@@ -187,8 +187,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--color-brand-primary-subtle, rgba(230, 57, 70, 0.12));
-  color: var(--color-brand-primary, #E63946);
+  background: var(--color-brand-primary-subtle, rgba(233, 30, 99, 0.12));
+  color: var(--color-brand-primary, #E91E63);
   font-size: 12px;
   font-weight: 800;
 }
@@ -269,8 +269,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-brand-primary-subtle, rgba(230, 57, 70, 0.12));
-  color: var(--color-brand-primary, #E63946);
+  background-color: var(--color-brand-primary-subtle, rgba(233, 30, 99, 0.12));
+  color: var(--color-brand-primary, #E91E63);
 }
 
 .featureTitle {
@@ -364,7 +364,7 @@
 .textareaField:focus {
   background-color: var(--color-surface-hover);
   border-color: var(--color-brand-primary);
-  box-shadow: 0 0 0 2px var(--color-interaction-focus-ring, rgba(230, 57, 70, 0.2));
+  box-shadow: 0 0 0 2px var(--color-interaction-focus-ring, rgba(233, 30, 99, 0.2));
   outline: none;
 }
 
@@ -374,7 +374,7 @@
 }
 
 .submitBtn {
-  background-color: var(--color-brand-primary, #E63946);
+  background-color: var(--color-brand-primary, #E91E63);
   color: #FFFFFF;
   padding: 14px 24px;
   border-radius: var(--border-radius-sm, 8px);
@@ -392,7 +392,7 @@
 }
 
 .submitBtn:hover {
-  background-color: #B91C1C;
+  background-color: #880E4F;
   transform: translateY(-1px);
 }
 
@@ -465,8 +465,8 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background-color: var(--color-brand-primary-subtle, rgba(230, 57, 70, 0.12));
-  color: var(--color-brand-primary, #E63946);
+  background-color: var(--color-brand-primary-subtle, rgba(233, 30, 99, 0.12));
+  color: var(--color-brand-primary, #E91E63);
   display: flex;
   align-items: center;
   justify-content: center;

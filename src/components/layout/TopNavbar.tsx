@@ -161,8 +161,8 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
           <>
             {/* Brand */}
             <div className={styles.brand} onClick={() => navigate('/')}>
-              <div className={styles.brandIcon}>黒</div>
-              <div className={styles.brandName}>Kuro<span>Yomi</span></div>
+              <img src="/Logo/logoEroticScan.svg" alt="eroticScan Logo" className={styles.brandLogoImg} />
+              <div className={`${styles.brandName} berkshire-swash-regular`}>erotic<span>Scan</span></div>
             </div>
 
             {/* Desktop Nav */}

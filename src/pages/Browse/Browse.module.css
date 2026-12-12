@@ -64,7 +64,7 @@
 .searchInput:focus {
   border-color: var(--color-brand-primary);
   background-color: var(--color-surface-elevated);
-  box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.15);
+  box-shadow: 0 0 0 3px rgba(233, 30, 99, 0.15);
 }
 
 .searchClear {
@@ -113,7 +113,7 @@
   background-color: var(--color-brand-primary) !important;
   border-color: var(--color-brand-primary) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(230, 57, 70, 0.35);
+  box-shadow: 0 2px 8px rgba(233, 30, 99, 0.35);
 }
 
 /* Genre Pills */
@@ -148,7 +148,7 @@
   background-color: var(--color-surface-elevated) !important;
   border-color: var(--color-brand-primary) !important;
   color: var(--color-brand-primary) !important;
-  box-shadow: 0 2px 8px rgba(230, 57, 70, 0.15);
+  box-shadow: 0 2px 8px rgba(233, 30, 99, 0.15);
 }
 
 /* Controls Bar */

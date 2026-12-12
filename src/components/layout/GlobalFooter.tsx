@@ -21,8 +21,8 @@ export const GlobalFooter: React.FC = () => {
               onClick={() => handleNavigate('/')} 
               style={{ cursor: 'pointer', display: 'inline-flex' }}
             >
-              <div className={styles.brandIcon}>黒</div>
-              <div className={styles.brandName}>Kuro<span>Yomi</span></div>
+              <img src="/Logo/logoEroticScan.svg" alt="eroticScan Logo" className={styles.brandLogoImg} />
+              <div className={`${styles.brandName} berkshire-swash-regular`}>erotic<span>Scan</span></div>
             </div>
             <p className={styles.footerDesc}>
               An original premium reading platform built for Japanese manga, Korean webtoons, Chinese manhua, graphic novels, and ebooks. Read your favorites in immersive vertical or horizontal panels.
@@ -65,7 +65,7 @@ export const GlobalFooter: React.FC = () => {
         </div>
 
         <div className={styles.footerCopyright}>
-          <div>© 2026 KuroYomi Platform Inc. Built with React 19 + TypeScript + Framer Motion.</div>
+          <div>© 2026 eroticScan. Built with React 19 + TypeScript + Framer Motion.</div>
           <div>Manga Reader & Creator Ecosystem</div>
         </div>
       </div>

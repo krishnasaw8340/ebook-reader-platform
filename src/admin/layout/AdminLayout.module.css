@@ -38,6 +38,15 @@
     gap: 12px;
 }
 
+.brandLogoImg {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: contain;
+    flex-shrink: 0;
+    display: block;
+}
+
 .brandLogo {
     width: 36px;
     height: 36px;
@@ -49,7 +58,7 @@
     font-weight: 800;
     font-size: 18px;
     color: #ffffff;
-    box-shadow: 0 4px 12px rgba(230, 57, 70, 0.35);
+    box-shadow: 0 4px 12px rgba(233, 30, 99, 0.35);
 }
 
 .brandText {
@@ -58,10 +67,11 @@
 }
 
 .brandName {
-    font-size: 16px;
-    font-weight: 800;
+    font-family: "Berkshire Swash", serif;
+    font-size: 19px;
+    font-weight: 400;
     color: var(--color-text-primary);
-    letter-spacing: -0.02em;
+    letter-spacing: 0.01em;
     line-height: 1.2;
 }
 
