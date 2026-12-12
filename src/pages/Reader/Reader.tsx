@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
+  Minimize2,
   Lock,
   Layers,
   X,
@@ -19,6 +20,7 @@ import { useAuthStore } from '../../store/auth.store';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { chapterService } from '../../services/chapterService';
 import { homeService } from '../../services/homeService';
+import { useReaderControlsVisibility } from '../../hooks/useReaderControlsVisibility';
 import styles from './Reader.module.css';
 
 export const Reader: React.FC = () => {
@@ -41,7 +43,9 @@ export const Reader: React.FC = () => {
   const [pageNum, setPageNum] = useState(1);
   const [brightness, setBrightness] = useState<'normal' | 'oled' | 'dim' | 'sepia'>('normal');
   const [zoomLevel, setZoomLevel] = useState<'fit-width' | 'fit-height' | 'fit-screen' | 'large'>('fit-width');
-  const [showHUD, setShowHUD] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
+  );
   const [showChapterDrawer, setShowChapterDrawer] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [coinFloat, setCoinFloat] = useState(false);
@@ -71,6 +75,28 @@ export const Reader: React.FC = () => {
   const [chapterPages, setChapterPages] = useState<Array<{ pageNumber: number; imageUrl: string; width?: number; height?: number }>>([]);
   const [pagesLoadError, setPagesLoadError] = useState(false);
   const [authFailureStatus, setAuthFailureStatus] = useState<401 | 403 | null>(null);
+
+  const {
+    controlsVisible,
+    showControls,
+    toggleControls,
+    resetHideTimer,
+  } = useReaderControlsVisibility({
+    scrollContainerRef: workspaceRef,
+    inactivityDelayMs: 1000,
+    minScrollDistance: 40,
+    fastScrollVelocity: 0.5,
+    disabled: isLocked || authFailureStatus !== null || showChapterDrawer || rechargeOpen,
+    resetKey: chapterId,
+  });
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -301,20 +327,20 @@ export const Reader: React.FC = () => {
 
   return (
     <div className={`${styles.readerWrapper} ${styles[brightness]}`}>
-      {/* HUD Header Drawer */}
-      <AnimatePresence>
-        {showHUD && (
-          <motion.header 
-            className={styles.hudHeader}
-            initial={{ y: -60, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -60, opacity: 0 }}
-          >
+      {/* HUD Header Overlay */}
+      <header
+        className={`${styles.hudHeader} ${controlsVisible ? styles.hudHeaderVisible : styles.hudHeaderHidden}`}
+        aria-hidden={!controlsVisible}
+        inert={!controlsVisible ? true : undefined}
+        onPointerEnter={resetHideTimer}
+        onFocusCapture={showControls}
+      >
             <div className={styles.headerLeft}>
               <button 
                 className={styles.backBtn}
                 onClick={() => navigate(series ? `/series/${series.slug || series.id}` : `/book/${book.slug || book.id}`)}
                 title={series ? 'Back to Series Overview' : 'Back to Book Details'}
+                aria-label={series ? 'Back to Series Overview' : 'Back to Book Details'}
               >
                 <ArrowLeft size={20} />
               </button>
@@ -338,6 +364,7 @@ export const Reader: React.FC = () => {
                 className={styles.chaptersDrawerBtn}
                 onClick={() => setShowChapterDrawer(true)}
                 title="All chapters list"
+                aria-label="Open chapters list"
               >
                 <Layers size={15} />
                 <span>Chapters ({bookChapters.length})</span>
@@ -346,8 +373,12 @@ export const Reader: React.FC = () => {
               {/* Bookmark Toggle */}
               <button 
                 className={`${styles.hudBtn} ${isSeriesBookmarked ? styles.activeBookmark : ''}`}
-                onClick={() => toggleBookmark(series ? series.id : book.id)}
+                onClick={() => {
+                  resetHideTimer();
+                  toggleBookmark(series ? series.id : book.id);
+                }}
                 title={isSeriesBookmarked ? 'Bookmarked' : 'Bookmark Series'}
+                aria-label={isSeriesBookmarked ? 'Remove bookmark' : 'Bookmark series'}
               >
                 <Bookmark size={17} fill={isSeriesBookmarked ? 'currentColor' : 'none'} />
               </button>
@@ -358,9 +389,7 @@ export const Reader: React.FC = () => {
                 <span>{wallet?.balance || 0}</span>
               </div>
             </div>
-          </motion.header>
-        )}
-      </AnimatePresence>
+      </header>
 
       {/* Floating -Coin Pop Animation */}
       <AnimatePresence>
@@ -382,7 +411,10 @@ export const Reader: React.FC = () => {
       <main 
         className={`${styles.viewport} ${styles[zoomLevel]} ${styles.vertical}`}
         ref={workspaceRef}
-        onClick={() => setShowHUD(!showHUD)}
+        onClick={(e) => {
+          if (e.detail >= 2) return;
+          toggleControls();
+        }}
         onDoubleClick={handleDoubleTapZoom}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
@@ -422,7 +454,7 @@ export const Reader: React.FC = () => {
           // Render Chapter Content
           <div className={styles.pagesContainer}>
             {chapterPages.length > 0 ? (
-              <div className={styles.verticalStripWrapper} onClick={(e) => e.stopPropagation()}>
+              <div className={styles.verticalStripWrapper}>
                 {chapterPages.map((page) => (
                   <img
                     key={page.pageNumber}
@@ -450,20 +482,34 @@ export const Reader: React.FC = () => {
         )}
       </main>
 
+      {/* Accessible logo trigger to restore toolbars when hidden */}
+      {!controlsVisible && !isLocked && authFailureStatus === null && chapterPages.length > 0 && (
+        <button
+          type="button"
+          className={styles.showControlsFab}
+          onClick={showControls}
+          aria-label="Show reader controls"
+          title="Show reader controls (H)"
+        >
+          <img src="/Logo/logoEroticScan.svg" alt="" className={styles.showControlsLogo} />
+        </button>
+      )}
+
       {/* Floating HUD Footer Navigation Bar */}
-      <AnimatePresence>
-        {showHUD && !isLocked && chapterPages.length > 0 && (
-          <motion.footer 
-            className={styles.hudFooter}
-            initial={{ y: 70, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 70, opacity: 0 }}
-          >
+      {!isLocked && chapterPages.length > 0 && (
+        <footer
+          className={`${styles.hudFooter} ${controlsVisible ? styles.hudFooterVisible : styles.hudFooterHidden}`}
+          aria-hidden={!controlsVisible}
+          inert={!controlsVisible ? true : undefined}
+          onPointerEnter={resetHideTimer}
+          onFocusCapture={showControls}
+        >
             {/* Progress Track */}
             <div 
               className={styles.progressTrack}
               onClick={(e) => {
                 e.stopPropagation();
+                resetHideTimer();
                 const rect = e.currentTarget.getBoundingClientRect();
                 const clickX = e.clientX - rect.left;
                 const percent = clickX / rect.width;
@@ -482,8 +528,12 @@ export const Reader: React.FC = () => {
               <div className={styles.footerLeft}>
                 <button 
                   className={styles.hudBtn} 
-                  onClick={cycleBrightness}
+                  onClick={() => {
+                    resetHideTimer();
+                    cycleBrightness();
+                  }}
                   title="Cycle Reading Theme (Dark / OLED / Dim / Sepia)"
+                  aria-label="Cycle reading theme"
                 >
                   <Sun size={17} />
                   <span className={styles.btnSubtext}>{brightness.toUpperCase()}</span>
@@ -491,8 +541,12 @@ export const Reader: React.FC = () => {
 
                 <button 
                   className={styles.hudBtn} 
-                  onClick={cycleZoom}
+                  onClick={() => {
+                    resetHideTimer();
+                    cycleZoom();
+                  }}
                   title="Page Zoom Fit"
+                  aria-label="Cycle page zoom"
                 >
                   <ZoomIn size={17} />
                   <span className={styles.btnSubtext}>{zoomLevel.replace('fit-', '')}</span>
@@ -505,6 +559,7 @@ export const Reader: React.FC = () => {
                   className={styles.chapterNavBtn}
                   disabled={!prevChapter}
                   onClick={handlePrevChapter}
+                  aria-label="Previous chapter"
                 >
                   <ChevronLeft size={14} /> Prev Ch
                 </button>
@@ -517,6 +572,7 @@ export const Reader: React.FC = () => {
                   className={styles.chapterNavBtn}
                   disabled={!nextChapter}
                   onClick={handleNextChapter}
+                  aria-label="Next chapter"
                 >
                   Next Ch <ChevronRight size={14} />
                 </button>
@@ -524,14 +580,21 @@ export const Reader: React.FC = () => {
 
               {/* Right Reading Mode & Fullscreen */}
               <div className={styles.footerRight}>
-                <button className={styles.hudBtn} onClick={toggleFullscreen} title="Fullscreen mode">
-                  <Maximize2 size={17} />
+                <button
+                  className={styles.hudBtn}
+                  onClick={() => {
+                    resetHideTimer();
+                    toggleFullscreen();
+                  }}
+                  title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen mode'}
+                  aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                >
+                  {isFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
                 </button>
               </div>
             </div>
-          </motion.footer>
-        )}
-      </AnimatePresence>
+        </footer>
+      )}
 
       {/* Chapters Quick Drawer Modal */}
       <AnimatePresence>

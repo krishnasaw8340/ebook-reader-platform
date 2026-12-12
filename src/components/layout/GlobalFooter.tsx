@@ -56,9 +56,6 @@ export const GlobalFooter: React.FC = () => {
           <div className={styles.footerCol}>
             <h4>Support</h4>
             <ul>
-              <li onClick={() => handleNavigate('/terms')}>Terms of Service</li>
-              <li onClick={() => handleNavigate('/privacy')}>Privacy Policy</li>
-              <li onClick={() => handleNavigate('/coin-policy')}>Coin Policy</li>
               <li onClick={() => handleNavigate('/support')}>Contact Support</li>
             </ul>
           </div>

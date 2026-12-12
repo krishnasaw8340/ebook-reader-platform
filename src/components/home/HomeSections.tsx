@@ -338,7 +338,7 @@ export const LatestUpdatesSection: React.FC = () => {
   useEffect(() => {
     let active = true;
     homeService
-      .getLatestUpdates(9, 1)
+      .getLatestUpdates(4, 1)
       .then((data) => {
         if (!active) return;
         if (data.length > 0) {
@@ -348,7 +348,7 @@ export const LatestUpdatesSection: React.FC = () => {
           const fallback = [...chapters]
             .filter((ch) => ch.published !== false)
             .sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime())
-            .slice(0, 9)
+            .slice(0, 4)
             .map((ch) => {
               const parentBook = bookById.get(ch.book_id || (ch as any).bookId);
               return {
@@ -378,7 +378,7 @@ export const LatestUpdatesSection: React.FC = () => {
           const fallback = [...chapters]
             .filter((ch) => ch.published !== false)
             .sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime())
-            .slice(0, 9)
+            .slice(0, 4)
             .map((ch) => {
               const parentBook = bookById.get(ch.book_id || (ch as any).bookId);
               return {
@@ -446,7 +446,7 @@ export const LatestUpdatesSection: React.FC = () => {
         </div>
       ) : (
         <div className={styles.latestUpdatesGrid}>
-          {items.map((item) => (
+          {items.slice(0, 4).map((item) => (
             <article
               key={item.chapterId}
               className={styles.updateRowCard}

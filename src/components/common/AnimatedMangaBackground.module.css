@@ -26,16 +26,12 @@
 }
 
 .desktopOnlyRow {
-  display: none;
+  display: flex;
 }
 
 @media (min-width: 768px) {
   .rowsContainer {
     gap: 16px;
-  }
-
-  .desktopOnlyRow {
-    display: flex;
   }
 }
 

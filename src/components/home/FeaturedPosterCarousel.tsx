@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Play } from 'lucide-react';
 import type { Book } from '../../types';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from './FeaturedPosterCarousel.module.css';
@@ -270,8 +269,17 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
         key={isDuplicate ? `dup-${copyIdx}-${book.id}` : book.id}
         {...refProp}
         className={styles.posterCard}
+        role={isDuplicate ? undefined : 'button'}
+        tabIndex={isDuplicate ? -1 : 0}
+        aria-label={isDuplicate ? undefined : `Open ${book.title}`}
         aria-hidden={isDuplicate ? true : undefined}
         onClick={() => handleCardActivate(book)}
+        onKeyDown={(e) => {
+          if (!isDuplicate && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            handleCardActivate(book);
+          }
+        }}
       >
         <img
           src={coverSrc}
@@ -285,20 +293,6 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
             e.currentTarget.src = getFallbackCoverUrl(book.title, 'Book');
           }}
         />
-        <div className={styles.posterScrim} aria-hidden="true" />
-        <button
-          type="button"
-          className={styles.readNowBtn}
-          tabIndex={isDuplicate ? -1 : undefined}
-          onClick={(e) => {
-            e.stopPropagation();
-            handleCardActivate(book);
-          }}
-          aria-label={isDuplicate ? undefined : `Read ${book.title} now`}
-        >
-          <Play size={13} fill="currentColor" aria-hidden="true" />
-          <span>Read Now</span>
-        </button>
       </article>
     );
   };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, 
@@ -26,7 +26,6 @@ import {
   HiddenGemsSection,
   ComingSoonSection,
 } from '../../components/home/HomeSections';
-import { catalogService, type CatalogGenre } from '../../services/catalogService';
 import styles from './Home.module.css';
 
 const FORMAT_TABS = ['All', 'Manhwa', 'Manga', 'Webtoon', 'Novel'] as const;
@@ -34,12 +33,10 @@ const STATUS_FILTERS = ['All', 'Ongoing', 'Completed'] as const;
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
-  const { bookSeries, books, chapters, readingProgress, loading } = useUser();
+  const { bookSeries, books, loading } = useUser();
   const [activeFormat, setActiveFormat] = useState<string>('All');
-  const [activeGenre, setActiveGenre] = useState<string>('All Genres');
   const [activeStatus, setActiveStatus] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [genres, setGenres] = useState<CatalogGenre[]>([]);
 
   // Hero Poster Carousel: Published Books (standalone and series-associated)
   const heroBooks = books.filter(
@@ -54,27 +51,10 @@ export const Home: React.FC = () => {
       )
     : null;
 
-  // Catalog filtered by genre and status
-  const catalogFilteredSeries = bookSeries.filter(s => {
-    const matchesStatus = activeStatus === 'All' || s.status === activeStatus.toUpperCase();
-    const matchesGenre = activeGenre === 'All Genres' || 
-      (s.title && s.title.toLowerCase().includes(activeGenre.toLowerCase())) ||
-      (s.description && s.description.toLowerCase().includes(activeGenre.toLowerCase()));
-    return matchesStatus && matchesGenre;
-  });
-
-  useEffect(() => {
-    let active = true;
-    catalogService
-      .getGenres()
-      .then((list) => {
-        if (active && Array.isArray(list)) setGenres(list);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  // Catalog filtered by status
+  const catalogFilteredSeries = bookSeries.filter(s =>
+    activeStatus === 'All' || s.status === activeStatus.toUpperCase()
+  );
 
   // Popular standalone books (seriesId == null)
   const popularStandaloneBooks = books
@@ -86,25 +66,12 @@ export const Home: React.FC = () => {
   const availableSeriesList = bookSeries.slice(0, 10);
 
   const handleHeroRead = (book: Book) => {
-    const prog = readingProgress.find((p) => p.book_id === book.id);
-    if (prog) {
-      navigate(`/reader/${prog.book_id}/${prog.chapter_id}`);
-      return;
-    }
-
-    const bookChapters = chapters
-      .filter((c) => (c.book_id || (c as any).bookId) === book.id)
-      .sort(
-        (a, b) =>
-          (a.chapter_no ?? a.chapterNumber ?? 0) -
-          (b.chapter_no ?? b.chapterNumber ?? 0),
-      );
-
-    if (bookChapters[0]) {
-      navigate(`/reader/${book.id}/${bookChapters[0].id}`);
-    } else {
-      navigate(`/book/${book.slug || book.id}`);
-    }
+    const hasSeries = Boolean(book.series_id || (book as any).seriesId);
+    navigate(
+      hasSeries
+        ? `/series/book/${book.slug || book.id}`
+        : `/book/${book.slug || book.id}`,
+    );
   };
 
   return (
@@ -213,29 +180,6 @@ export const Home: React.FC = () => {
           )}
 
           <div className="main-container">
-            {/* Popular Genres from Backend */}
-            {genres.length > 0 && (
-              <section className={styles.genreShelfSection}>
-                <div className={`${styles.genrePillsRow} no-scrollbar`}>
-                  <button
-                    className={`${styles.genrePill} ${activeGenre === 'All Genres' ? styles.genrePillActive : ''}`}
-                    onClick={() => setActiveGenre('All Genres')}
-                  >
-                    All Genres
-                  </button>
-                  {genres.map((genre) => (
-                    <button
-                      key={genre.id}
-                      className={`${styles.genrePill} ${activeGenre === genre.name ? styles.genrePillActive : ''}`}
-                      onClick={() => navigate(`/browse?genre=${encodeURIComponent(genre.slug || genre.name)}`)}
-                    >
-                      {genre.name}
-                    </button>
-                  ))}
-                </div>
-              </section>
-            )}
-
             {/* 1. Featured Stories */}
             <FeaturedSeriesSection />
 
@@ -347,7 +291,7 @@ export const Home: React.FC = () => {
                 <div className={styles.emptyState}>
                   <Compass size={28} />
                   <p>No series match the selected filter criteria.</p>
-                  <button className={styles.btnClear} onClick={() => { setActiveGenre('All Genres'); setActiveStatus('All'); }}>
+                  <button className={styles.btnClear} onClick={() => setActiveStatus('All')}>
                     Reset Filters
                   </button>
                 </div>
