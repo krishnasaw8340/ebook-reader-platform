@@ -1,177 +1,280 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Compass, SlidersHorizontal, LayoutGrid, List } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
-import { useUser } from '../../contexts/UserContext';
+import React, { useEffect, useState } from 'react';
+import { Search, Compass, SlidersHorizontal, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { catalogService, type DiscoveryCategoryItem } from '../../services/catalogService';
+import { bookService } from '../../services/bookService';
+import { homeService } from '../../services/homeService';
+import type { Book } from '../../types';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import styles from './Browse.module.css';
 
-const FORMAT_OPTIONS = ['All Formats', 'Manhwa', 'Manga', 'Webtoon', 'Novel'] as const;
-const GENRES = ['All Genres', 'Action', 'Fantasy', 'Romance', 'Martial Arts', 'System', 'Drama', 'Comedy', 'Sci-Fi', 'Cyberpunk', 'Horror', 'Mystery'] as const;
-const STATUS_OPTIONS = ['All', 'Ongoing', 'Completed'] as const;
 const SORT_OPTIONS = [
-  { label: '🔥 Most Popular', value: 'popular' },
-  { label: '🕒 Latest Released', value: 'latest' },
-  { label: '⭐ Highest Rated', value: 'rating' },
-  { label: '🔤 A – Z', value: 'alpha' },
+  { label: 'Latest Released', value: 'latest', sortBy: 'createdAt', sortOrder: 'DESC' as const },
+  { label: 'Most Popular', value: 'popular', sortBy: 'totalViews', sortOrder: 'DESC' as const },
+  { label: 'Highest Rated', value: 'rating', sortBy: 'averageRating', sortOrder: 'DESC' as const },
+  { label: 'A – Z', value: 'alpha', sortBy: 'title', sortOrder: 'ASC' as const },
 ] as const;
 
-export const Browse: React.FC = () => {
-  const { bookSeries } = useUser();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialGenre = searchParams.get('genre') || 'All Genres';
-  const initialQuery = searchParams.get('q') || searchParams.get('search') || '';
-  const initialSort = searchParams.get('sort') || 'popular';
+const parseParamList = (raw: string | null): string[] =>
+  raw
+    ? raw
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
 
-  const [query, setQuery] = useState(initialQuery);
-  const [selectedFormat, setSelectedFormat] = useState<string>('All Formats');
-  const [selectedGenre, setSelectedGenre] = useState<string>(initialGenre);
-  const [selectedStatus, setSelectedStatus] = useState<string>('All');
-  const [sortBy, setSortBy] = useState<string>(initialSort);
+export const Browse: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [query, setQuery] = useState(searchParams.get('q') || searchParams.get('search') || '');
+  const [selectedGenres, setSelectedGenres] = useState<string[]>(() =>
+    parseParamList(searchParams.get('genres') || searchParams.get('genre')),
+  );
+  const [selectedTropes, setSelectedTropes] = useState<string[]>(() =>
+    parseParamList(searchParams.get('tropes') || searchParams.get('tag')),
+  );
+  const [selectedMoods, setSelectedMoods] = useState<string[]>(() =>
+    parseParamList(searchParams.get('moods')),
+  );
+  const [sortKey, setSortKey] = useState<string>(searchParams.get('sort') || 'latest');
+  const [page, setPage] = useState<number>(() => Math.max(1, Number(searchParams.get('page') || 1)));
   const [viewMode, setViewMode] = useState<'grid' | 'detailed'>('grid');
 
+  const [genresList, setGenresList] = useState<DiscoveryCategoryItem[]>([]);
+  const [tropesList, setTropesList] = useState<DiscoveryCategoryItem[]>([]);
+  const [moodsList, setMoodsList] = useState<DiscoveryCategoryItem[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);
+  const [meta, setMeta] = useState({ total: 0, page: 1, limit: 24, totalPages: 1, hasNextPage: false, hasPrevPage: false });
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    const g = searchParams.get('genre');
-    if (g && g !== selectedGenre) {
-      setSelectedGenre(g);
-    }
-    const s = searchParams.get('sort');
-    if (s && s !== sortBy) {
-      setSortBy(s);
-    }
-  }, [searchParams]);
+    let active = true;
+    catalogService
+      .getDiscoveryCategories()
+      .then((res) => {
+        if (!active) return;
+        setGenresList(res.genres);
+        setTropesList(res.tropes);
+        setMoodsList(res.moods);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  let filteredSeries = bookSeries.filter(series => {
-    const matchesSearch = series.title.toLowerCase().includes(query.toLowerCase()) ||
-      (series.description && series.description.toLowerCase().includes(query.toLowerCase()));
+  // Sync state -> URL searchParams so reload restores every filter
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (query.trim()) next.set('q', query.trim());
+    if (selectedGenres.length > 0) next.set('genres', selectedGenres.join(','));
+    if (selectedTropes.length > 0) next.set('tropes', selectedTropes.join(','));
+    if (selectedMoods.length > 0) next.set('moods', selectedMoods.join(','));
+    if (sortKey !== 'latest') next.set('sort', sortKey);
+    if (page > 1) next.set('page', String(page));
+    setSearchParams(next, { replace: true });
+  }, [query, selectedGenres, selectedTropes, selectedMoods, sortKey, page, setSearchParams]);
 
-    const matchesStatus = selectedStatus === 'All' || series.status === selectedStatus.toUpperCase();
+  // Fetch filtered books directly from PostgreSQL via backend
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const sortCfg = SORT_OPTIONS.find((s) => s.value === sortKey) || SORT_OPTIONS[0];
 
-    const matchesGenre = selectedGenre === 'All' || selectedGenre === 'All Genres' ||
-      (series.title && series.title.toLowerCase().includes(selectedGenre.toLowerCase())) ||
-      (series.description && series.description.toLowerCase().includes(selectedGenre.toLowerCase()));
+    bookService
+      .getPaginated({
+        search: query.trim() || undefined,
+        genreSlugs: selectedGenres.length > 0 ? selectedGenres.join(',') : undefined,
+        tropeSlugs: selectedTropes.length > 0 ? selectedTropes.join(',') : undefined,
+        moodSlugs: selectedMoods.length > 0 ? selectedMoods.join(',') : undefined,
+        sortBy: sortCfg.sortBy,
+        sortOrder: sortCfg.sortOrder,
+        page,
+        limit: 24,
+      })
+      .then((res) => {
+        if (!active) return;
+        setBooks(res.data);
+        setMeta(res.meta);
+      })
+      .catch(() => {
+        if (active) setBooks([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    return matchesSearch && matchesStatus && matchesGenre;
-  });
+    return () => {
+      active = false;
+    };
+  }, [query, selectedGenres, selectedTropes, selectedMoods, sortKey, page]);
 
-  // Sort
-  if (sortBy === 'latest') {
-    filteredSeries = [...filteredSeries].reverse();
-  } else if (sortBy === 'alpha') {
-    filteredSeries = [...filteredSeries].sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sortBy === 'rating') {
-    filteredSeries = [...filteredSeries].sort((a, b) => b.title.length - a.title.length);
-  }
-
-  const breadcrumbItems = [
-    { label: 'Home', path: '/' },
-    ...(selectedGenre !== 'All Genres' && selectedGenre !== 'All'
-      ? [{ label: 'Browse', path: '/browse' }, { label: selectedGenre }]
-      : [{ label: 'Browse Catalog' }])
-  ];
+  const toggleSelection = (
+    slug: string,
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    eventType: string,
+    cat: DiscoveryCategoryItem,
+  ) => {
+    void homeService.recordDiscoveryEvent({
+      eventType,
+      targetType: cat.type,
+      targetId: cat.id,
+      queryText: cat.name,
+    });
+    setPage(1);
+    setter((prev) =>
+      prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug],
+    );
+  };
 
   const handleResetFilters = () => {
     setQuery('');
-    setSelectedFormat('All Formats');
-    setSelectedGenre('All Genres');
-    setSelectedStatus('All');
-    setSortBy('popular');
+    setSelectedGenres([]);
+    setSelectedTropes([]);
+    setSelectedMoods([]);
+    setSortKey('latest');
+    setPage(1);
   };
+
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    selectedGenres.length > 0 ||
+    selectedTropes.length > 0 ||
+    selectedMoods.length > 0;
 
   return (
     <div className={styles.browse}>
       <div className="main-container">
-        <Breadcrumbs items={breadcrumbItems} />
+        <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Browse Catalog' }]} />
 
-        {/* Page Header */}
         <div className={styles.pageHeader}>
-          <h1>Browse Manhwa & Novels</h1>
+          <h1>Explore Stories</h1>
           <p className={styles.subtitle}>
-            Explore thousands of vertical webtoons, Korean manhwa, Japanese manga, and light novels.
+            Filter published BL, gay romance, manga and webtoons by database genres, story tropes and reading moods.
           </p>
         </div>
 
-        {/* Search Input */}
         <div className={styles.searchBar}>
           <Search size={16} className={styles.searchIcon} />
-          <input 
-            type="text" 
-            placeholder="Search series, titles, descriptions, creators..." 
+          <input
+            type="text"
+            placeholder="Search titles or descriptions..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
             className={styles.searchInput}
           />
           {query && (
-            <button className={styles.searchClear} onClick={() => setQuery('')}>×</button>
+            <button className={styles.searchClear} onClick={() => { setQuery(''); setPage(1); }} aria-label="Clear search">
+              ×
+            </button>
           )}
         </div>
 
-        {/* Format Selector Tabs */}
-        <div className={`${styles.formatTabsRow} no-scrollbar`}>
-          {FORMAT_OPTIONS.map(format => (
-            <button
-              key={format}
-              className={`${styles.formatTab} ${selectedFormat === format ? styles.formatTabActive : ''}`}
-              onClick={() => setSelectedFormat(format)}
-            >
-              {format}
-            </button>
-          ))}
-        </div>
+        {/* Database-driven Genres */}
+        {genresList.length > 0 && (
+          <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by genre">
+            {genresList.map((genre) => {
+              const active = selectedGenres.includes(genre.slug);
+              return (
+                <button
+                  key={genre.id}
+                  type="button"
+                  className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
+                  onClick={() => toggleSelection(genre.slug, setSelectedGenres, 'GENRE_SELECT', genre)}
+                >
+                  {genre.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Genre Pills */}
-        <div className={`${styles.genresRow} no-scrollbar`}>
-          {GENRES.map(genre => (
-            <button 
-              key={genre}
-              className={`${styles.genreTab} ${selectedGenre === genre ? styles.genreActive : ''}`}
-              onClick={() => setSelectedGenre(genre)}
-            >
-              {genre}
-            </button>
-          ))}
-        </div>
+        {/* Database-driven Story Tropes */}
+        {tropesList.length > 0 && (
+          <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by story trope">
+            {tropesList.map((trope) => {
+              const active = selectedTropes.includes(trope.slug);
+              return (
+                <button
+                  key={trope.id}
+                  type="button"
+                  className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
+                  onClick={() => toggleSelection(trope.slug, setSelectedTropes, 'TROPE_SELECT', trope)}
+                >
+                  {trope.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-        {/* Controls Bar: Status, Sort, View Toggle */}
+        {/* Database-driven Reading Moods */}
+        {moodsList.length > 0 && (
+          <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by reading mood">
+            {moodsList.map((mood) => {
+              const active = selectedMoods.includes(mood.slug);
+              return (
+                <button
+                  key={mood.id}
+                  type="button"
+                  className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
+                  onClick={() => toggleSelection(mood.slug, setSelectedMoods, 'MOOD_SELECT', mood)}
+                >
+                  {mood.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className={styles.controlsRow}>
           <div className={styles.statusFilters}>
-            {STATUS_OPTIONS.map(status => (
-              <button
-                key={status}
-                className={`${styles.statusChip} ${selectedStatus === status ? styles.statusActive : ''}`}
-                onClick={() => setSelectedStatus(status)}
-              >
-                {status}
+            {hasActiveFilters && (
+              <button type="button" className={styles.statusChip} onClick={handleResetFilters}>
+                Clear Filters
               </button>
-            ))}
+            )}
           </div>
 
           <div className={styles.rightControls}>
             <div className={styles.sortWrapper}>
-              <SlidersHorizontal size={13} />
-              <select 
-                value={sortBy} 
-                onChange={(e) => setSortBy(e.target.value)}
+              <SlidersHorizontal size={14} className={styles.sortIcon} />
+              <select
+                value={sortKey}
+                onChange={(e) => {
+                  setSortKey(e.target.value);
+                  setPage(1);
+                }}
                 className={styles.sortSelect}
+                aria-label="Sort books"
               >
-                {SORT_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
             </div>
 
-            <div className={styles.viewToggleGroup}>
-              <button 
+            <div className={styles.viewToggle}>
+              <button
+                type="button"
                 className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`}
                 onClick={() => setViewMode('grid')}
-                title="Grid view"
+                title="Grid View"
               >
                 <LayoutGrid size={15} />
               </button>
-              <button 
+              <button
+                type="button"
                 className={`${styles.viewBtn} ${viewMode === 'detailed' ? styles.viewBtnActive : ''}`}
                 onClick={() => setViewMode('detailed')}
-                title="Chapter feed view"
+                title="List View"
               >
                 <List size={15} />
               </button>
@@ -179,34 +282,79 @@ export const Browse: React.FC = () => {
           </div>
         </div>
 
-        {/* Results Counter */}
-        <div className={styles.resultsInfo}>
-          <span><strong>{filteredSeries.length}</strong> series found</span>
+        <div className={styles.resultsBar}>
+          Showing <strong>{books.length}</strong> of <strong>{meta.total}</strong> published {meta.total === 1 ? 'story' : 'stories'}
         </div>
 
-        {/* Grid / Detailed List */}
-        {filteredSeries.length > 0 ? (
-          <div className={viewMode === 'detailed' ? styles.detailedGrid : styles.grid}>
-            {filteredSeries.map(series => (
-              <BookCard 
-                key={series.id} 
-                series={series} 
-                showChapters={viewMode === 'detailed'}
-              />
+        {loading ? (
+          <div className={styles.gridContainer}>
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="skeleton-pulse" style={{ aspectRatio: '2 / 3', borderRadius: 12 }} />
             ))}
           </div>
+        ) : books.length > 0 ? (
+          <>
+            <div className={viewMode === 'grid' ? styles.gridContainer : styles.listContainer}>
+              {books.map((book) => (
+                <BookCard
+                  key={book.id}
+                  series={{
+                    id: book.id,
+                    title: book.title,
+                    slug: book.slug,
+                    description: book.description ?? null,
+                    status: book.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING',
+                    cover_image: book.coverUrl || book.cover_image || '',
+                    created_at: book.created_at || '',
+                  }}
+                  onClick={() =>
+                    navigate(
+                      book.series_id || (book as any).seriesId
+                        ? `/series/book/${book.slug || book.id}`
+                        : `/book/${book.slug || book.id}`,
+                    )
+                  }
+                />
+              ))}
+            </div>
+
+            {meta.totalPages > 1 && (
+              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 28 }}>
+                <button
+                  type="button"
+                  className={styles.statusChip}
+                  disabled={!meta.hasPrevPage}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft size={14} /> Prev
+                </button>
+                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                  Page {meta.page} of {meta.totalPages}
+                </span>
+                <button
+                  type="button"
+                  className={styles.statusChip}
+                  disabled={!meta.hasNextPage}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next <ChevronRight size={14} />
+                </button>
+              </div>
+            )}
+          </>
         ) : (
-          <div className={styles.emptyBox}>
+          <div className={styles.emptyState}>
             <Compass size={36} className={styles.emptyIcon} />
-            <h4>No Series Found</h4>
-            <p>Try modifying your genre tags, status filter, or search keywords.</p>
-            <button className={styles.btnClear} onClick={handleResetFilters}>
-              Reset All Filters
-            </button>
+            <h3>No stories match your filters</h3>
+            <p>Try adjusting your selected genres, tropes, moods, or search keywords.</p>
+            {hasActiveFilters && (
+              <button type="button" className={styles.btnReset} onClick={handleResetFilters}>
+                Reset All Filters
+              </button>
+            )}
           </div>
         )}
       </div>
     </div>
   );
 };
-

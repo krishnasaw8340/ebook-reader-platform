@@ -56,7 +56,7 @@ const getInitialTheme = (): ThemeMode => {
     } catch {
         // Fallback gracefully if localStorage is unavailable
     }
-    return 'dark'; // KuroYomi defaults to dark manga aesthetic
+    return 'dark'; // eroticScan defaults to dark manga aesthetic
 };
 
 let mediaQueryListenerAttached = false;

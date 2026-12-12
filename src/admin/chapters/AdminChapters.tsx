@@ -18,13 +18,19 @@ import {
     AlertCircle,
     FileUp,
     Check,
-    X
+    X,
+    Tag as TagIcon
 } from 'lucide-react';
 import {
     adminChapterService,
     adminBookService
 } from '../../services/admin/adminServices';
 import { chapterService } from '../../services/chapterService';
+import {
+    catalogService,
+    type DiscoveryCategoryItem,
+    type DiscoveryCategoryType
+} from '../../services/catalogService';
 import type { Chapter, Book, ChapterPricingModel, ChapterContentStatus } from '../../types';
 import {
     PageHeader,
@@ -98,6 +104,92 @@ export const AdminChapters: React.FC = () => {
     const MAX_IMAGE_SIZE_MB = 20;
     const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
     const [pagesModalOpen, setPagesModalOpen] = useState(false);
+
+    // Category Management & Chapter Assignment State
+    const [categoriesModalOpen, setCategoriesModalOpen] = useState(false);
+    const [allCategories, setAllCategories] = useState<DiscoveryCategoryItem[]>([]);
+    const [newCatName, setNewCatName] = useState('');
+    const [newCatType, setNewCatType] = useState<DiscoveryCategoryType>('TROPE');
+    const [newCatOrder, setNewCatOrder] = useState(0);
+    const [savingCategory, setSavingCategory] = useState(false);
+
+    const [assignModalOpen, setAssignModalOpen] = useState(false);
+    const [assignTargetChapter, setAssignTargetChapter] = useState<Chapter | null>(null);
+    const [assignedGenreIds, setAssignedGenreIds] = useState<string[]>([]);
+    const [assignedTagIds, setAssignedTagIds] = useState<string[]>([]);
+    const [savingAssignment, setSavingAssignment] = useState(false);
+
+    const loadCategories = async () => {
+        try {
+            const list = await catalogService.adminListCategories();
+            setAllCategories(list);
+        } catch {
+            // Non-blocking
+        }
+    };
+
+    const handleCreateCategory = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newCatName.trim() || savingCategory) return;
+        setSavingCategory(true);
+        try {
+            await catalogService.adminCreateCategory({
+                name: newCatName.trim(),
+                type: newCatType,
+                displayOrder: newCatOrder,
+                isActive: true,
+            });
+            setNewCatName('');
+            setNewCatOrder(0);
+            await loadCategories();
+            setSuccessMessage('Category created successfully.');
+        } catch (err: any) {
+            setErrorMessage(err?.response?.data?.message || 'Failed to create category.');
+        } finally {
+            setSavingCategory(false);
+        }
+    };
+
+    const handleToggleCategoryActive = async (cat: DiscoveryCategoryItem) => {
+        const kind = cat.type === 'GENRE' ? 'GENRE' : 'TAG';
+        try {
+            await catalogService.adminUpdateCategory(kind, cat.id, { isActive: !cat.isActive });
+            await loadCategories();
+        } catch (err: any) {
+            setErrorMessage(err?.response?.data?.message || 'Failed to update category.');
+        }
+    };
+
+    const openAssignModal = async (ch: Chapter) => {
+        setAssignTargetChapter(ch);
+        setAssignModalOpen(true);
+        await loadCategories();
+        try {
+            const res = await catalogService.adminGetChapterAssignments(ch.id);
+            setAssignedGenreIds(res.genreIds);
+            setAssignedTagIds(res.tagIds);
+        } catch {
+            setAssignedGenreIds([]);
+            setAssignedTagIds([]);
+        }
+    };
+
+    const handleSaveAssignments = async () => {
+        if (!assignTargetChapter || savingAssignment) return;
+        setSavingAssignment(true);
+        try {
+            await catalogService.adminSetChapterAssignments(assignTargetChapter.id, {
+                genreIds: assignedGenreIds,
+                tagIds: assignedTagIds,
+            });
+            setAssignModalOpen(false);
+            setSuccessMessage(`Categories updated for "${assignTargetChapter.title}".`);
+        } catch (err: any) {
+            setErrorMessage(err?.response?.data?.message || 'Failed to assign categories.');
+        } finally {
+            setSavingAssignment(false);
+        }
+    };
     const [uploadTargetChapter, setUploadTargetChapter] = useState<Chapter | null>(null);
     const [selectedPages, setSelectedPages] = useState<PageUploadItem[]>([]);
     const [uploadStep, setUploadStep] = useState<'idle' | 'converting' | 'requesting_url' | 'uploading_s3' | 'saving' | 'success'>('idle');
@@ -450,9 +542,20 @@ export const AdminChapters: React.FC = () => {
                     { label: 'Chapters' }
                 ]}
                 actions={
-                    <button className={styles.btnPrimary} onClick={openCreateModal}>
-                        <Plus size={16} /> Add Chapter
-                    </button>
+                    <div style={{ display: 'inline-flex', gap: '8px' }}>
+                        <button
+                            className={styles.btnSecondary}
+                            onClick={() => {
+                                void loadCategories();
+                                setCategoriesModalOpen(true);
+                            }}
+                        >
+                            <TagIcon size={15} /> Manage Categories
+                        </button>
+                        <button className={styles.btnPrimary} onClick={openCreateModal}>
+                            <Plus size={16} /> Add Chapter
+                        </button>
+                    </div>
                 }
             />
 
@@ -637,6 +740,13 @@ export const AdminChapters: React.FC = () => {
                                                         onClick={() => openPagesUploadModal(ch)}
                                                     >
                                                         <Upload size={12} /> {pageCount ? 'Manage Pages' : 'Upload Pages'}
+                                                    </button>
+                                                    <button
+                                                        className={styles.btnIcon}
+                                                        title="Assign Genres, Tropes & Moods"
+                                                        onClick={() => void openAssignModal(ch)}
+                                                    >
+                                                        <TagIcon size={13} />
                                                     </button>
                                                     <button
                                                         className={styles.btnIcon}
@@ -952,6 +1062,150 @@ export const AdminChapters: React.FC = () => {
                 message={`Are you sure you want to delete "${deleteTarget?.title}"?`}
                 confirmText="Delete Chapter"
             />
+
+            {/* Manage Categories Modal */}
+            <Modal
+                isOpen={categoriesModalOpen}
+                onClose={() => setCategoriesModalOpen(false)}
+                title="Manage Genres, Tropes & Moods"
+            >
+                <form onSubmit={handleCreateCategory} style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '18px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 130px 90px', gap: '8px' }}>
+                        <input
+                            type="text"
+                            placeholder="Category name..."
+                            value={newCatName}
+                            onChange={(e) => setNewCatName(e.target.value)}
+                            required
+                            className={styles.input}
+                        />
+                        <select
+                            value={newCatType}
+                            onChange={(e) => setNewCatType(e.target.value as DiscoveryCategoryType)}
+                            className={styles.input}
+                        >
+                            <option value="GENRE">GENRE</option>
+                            <option value="TROPE">TROPE</option>
+                            <option value="MOOD">MOOD</option>
+                        </select>
+                        <input
+                            type="number"
+                            placeholder="Order"
+                            value={newCatOrder}
+                            onChange={(e) => setNewCatOrder(Number(e.target.value) || 0)}
+                            className={styles.input}
+                        />
+                    </div>
+                    <button type="submit" className={styles.btnPrimary} disabled={savingCategory}>
+                        {savingCategory ? 'Creating...' : 'Create Category'}
+                    </button>
+                </form>
+
+                <div style={{ maxHeight: '320px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {allCategories.length === 0 ? (
+                        <div style={{ fontSize: '13px', color: 'var(--text-muted)', textAlign: 'center', padding: '16px 0' }}>
+                            No categories created yet.
+                        </div>
+                    ) : (
+                        allCategories.map((cat) => (
+                            <div
+                                key={`${cat.type}-${cat.id}`}
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    padding: '8px 10px',
+                                    borderRadius: '8px',
+                                    border: '1px solid var(--color-border)',
+                                    background: 'var(--color-surface)',
+                                }}
+                            >
+                                <div>
+                                    <strong style={{ fontSize: '13px' }}>{cat.name}</strong>{' '}
+                                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                                        ({cat.type} · Order {cat.displayOrder} · {cat.publishedChapterCount} ch)
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    className={styles.btnSecondary}
+                                    style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                                    onClick={() => void handleToggleCategoryActive(cat)}
+                                >
+                                    {cat.isActive ? 'Active' : 'Inactive'}
+                                </button>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </Modal>
+
+            {/* Chapter Category Assignment Modal */}
+            <Modal
+                isOpen={assignModalOpen}
+                onClose={() => setAssignModalOpen(false)}
+                title={`Assign Categories — ${assignTargetChapter?.title || 'Chapter'}`}
+            >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '420px', overflowY: 'auto' }}>
+                    {(['GENRE', 'TROPE', 'MOOD'] as const).map((catType) => {
+                        const group = allCategories.filter((c) => c.type === catType);
+                        if (group.length === 0) return null;
+                        const isGenre = catType === 'GENRE';
+                        const selectedList = isGenre ? assignedGenreIds : assignedTagIds;
+                        const setSelectedList = isGenre ? setAssignedGenreIds : setAssignedTagIds;
+                        return (
+                            <div key={catType}>
+                                <h4 style={{ margin: '0 0 8px', fontSize: '12px', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>
+                                    {catType === 'GENRE' ? 'Genres' : catType === 'TROPE' ? 'Story Tropes' : 'Reading Moods'}
+                                </h4>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                    {group.map((item) => {
+                                        const selected = selectedList.includes(item.id);
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() =>
+                                                    setSelectedList((prev) =>
+                                                        prev.includes(item.id)
+                                                            ? prev.filter((id) => id !== item.id)
+                                                            : [...prev, item.id],
+                                                    )
+                                                }
+                                                style={{
+                                                    padding: '5px 11px',
+                                                    borderRadius: '8px',
+                                                    fontSize: '12px',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    border: selected ? '1px solid var(--color-brand-primary)' : '1px solid var(--color-border)',
+                                                    background: selected ? 'var(--color-brand-primary-subtle)' : 'var(--color-surface)',
+                                                    color: selected ? 'var(--color-brand-primary)' : 'var(--color-text-secondary)',
+                                                }}
+                                            >
+                                                {item.name}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        );
+                    })}
+                    {allCategories.length === 0 && (
+                        <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+                            No categories exist yet. Use "Manage Categories" first to create genres, tropes, or moods.
+                        </p>
+                    )}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
+                    <button type="button" className={styles.btnSecondary} onClick={() => setAssignModalOpen(false)}>
+                        Cancel
+                    </button>
+                    <button type="button" className={styles.btnPrimary} disabled={savingAssignment} onClick={() => void handleSaveAssignments()}>
+                        {savingAssignment ? 'Saving...' : 'Save Assignments'}
+                    </button>
+                </div>
+            </Modal>
         </div>
     );
 };

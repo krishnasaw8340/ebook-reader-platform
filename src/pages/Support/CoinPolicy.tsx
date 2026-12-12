@@ -12,7 +12,7 @@ export const CoinPolicy: React.FC = () => {
   }, []);
 
   const tocItems = [
-    { id: 'overview', label: '1. What are KuroYomi Coins?' },
+    { id: 'overview', label: '1. What are eroticScan Coins?' },
     { id: 'payment-flow', label: '2. Payments & Testing' },
     { id: 'packages-bonus', label: '3. Coin Packages' },
     { id: 'unlock-mechanics', label: '4. Chapter & Volume Unlocks' },
@@ -37,7 +37,7 @@ export const CoinPolicy: React.FC = () => {
               Server-Verified Payments
             </span>
           </div>
-          <h1 className={styles.title}>KuroYomi Coin Policy</h1>
+          <h1 className={styles.title}>eroticScan Coin Policy</h1>
           <p className={styles.subtitle}>
             Learn how coin purchases, wallet balances, and chapter unlocks work.
           </p>
@@ -103,10 +103,10 @@ export const CoinPolicy: React.FC = () => {
             <section id="overview" className={styles.section}>
               <h2 className={styles.sectionTitle}>
                 <span className={styles.sectionNumber}>1</span>
-                What are KuroYomi Coins?
+                What are eroticScan Coins?
               </h2>
               <p className={styles.paragraph}>
-                <strong>KuroYomi Coins</strong> are digital platform credits specifically engineered to provide an effortless, friction-free reading experience. Instead of charging your credit card small amounts for individual 20-page chapters, you hold a balance of coins and spend them instantly with a single tap in the reader.
+                <strong>eroticScan Coins</strong> are digital platform credits specifically engineered to provide an effortless, friction-free reading experience. Instead of charging your credit card small amounts for individual 20-page chapters, you hold a balance of coins and spend them instantly with a single tap in the reader.
               </p>
             </section>
 
@@ -116,7 +116,7 @@ export const CoinPolicy: React.FC = () => {
                 Payments & Testing
               </h2>
               <p className={styles.paragraph}>
-                To purchase coins, create an order on the wallet page, enter its one-time code in the KuroYomi Discord payment channel, and complete checkout through PayPal. The website checks the order status automatically.
+                To purchase coins, create an order on the wallet page, enter its one-time code in the eroticScan Discord payment channel, and complete checkout through PayPal. The website checks the order status automatically.
               </p>
               <ul className={styles.list}>
                 <li>Coins are added only after the backend verifies PayPal payment confirmation.</li>
@@ -150,7 +150,7 @@ export const CoinPolicy: React.FC = () => {
                 Chapter & Volume Unlock Mechanics
               </h2>
               <p className={styles.paragraph}>
-                KuroYomi supports two primary reading access models:
+                eroticScan supports two primary reading access models:
               </p>
               <ul className={styles.list}>
                 <li><strong>Free Chapters:</strong> Most series provide the first 2–3 chapters completely free to all registered readers without requiring any coins.</li>
@@ -165,7 +165,7 @@ export const CoinPolicy: React.FC = () => {
                 Non-Refundable & Transferability Terms
               </h2>
               <p className={styles.paragraph}>
-                KuroYomi Coins have no real-world monetary redemption value and cannot be exchanged back into fiat currency or cryptocurrency:
+                eroticScan Coins have no real-world monetary redemption value and cannot be exchanged back into fiat currency or cryptocurrency:
               </p>
               <ul className={styles.list}>
                 <li><strong>No Expiration:</strong> Coins credited to your wallet balance never expire as long as your account remains active.</li>
@@ -180,7 +180,7 @@ export const CoinPolicy: React.FC = () => {
                 Creator Revenue Model & Royalties
               </h2>
               <p className={styles.paragraph}>
-                KuroYomi is built creator-first. 70% of all coins spent unlocking chapters are credited to the creator or publisher's royalty pool. In Creator Studio (Admin), mangaka can track chapter-by-chapter reader engagement, coin unlock velocity, and projected revenue splits.
+                eroticScan is built creator-first. 70% of all coins spent unlocking chapters are credited to the creator or publisher's royalty pool. In Creator Studio (Admin), mangaka can track chapter-by-chapter reader engagement, coin unlock velocity, and projected revenue splits.
               </p>
             </section>
 
@@ -199,7 +199,7 @@ export const CoinPolicy: React.FC = () => {
                 <div style={{ marginBottom: '16px' }}>
                   <strong>Q: Can I get free coins?</strong>
                   <p className={styles.paragraph} style={{ margin: '4px 0 0 0' }}>
-                    Yes! KuroYomi awards promotional coins during welcome registration events, daily check-in streaks, and community reading challenges.
+                    Yes! eroticScan awards promotional coins during welcome registration events, daily check-in streaks, and community reading challenges.
                   </p>
                 </div>
               </div>

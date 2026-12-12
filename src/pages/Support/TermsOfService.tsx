@@ -37,7 +37,7 @@ export const TermsOfService: React.FC = () => {
           </div>
           <h1 className={styles.title}>Terms of Service</h1>
           <p className={styles.subtitle}>
-            Please review these terms carefully before exploring, purchasing coin packages, or reading manga and webtoons on KuroYomi.
+            Please review these terms carefully before exploring, purchasing coin packages, or reading manga and webtoons on eroticScan.
           </p>
         </header>
 
@@ -62,10 +62,10 @@ export const TermsOfService: React.FC = () => {
                 Acceptance of Terms
               </h2>
               <p className={styles.paragraph}>
-                Welcome to <strong>KuroYomi</strong> ("Platform", "we", "our", or "us"). By accessing or utilizing our website, reader applications, APIs, and associated reader features, you affirm that you are at least 13 years of age (or have acquired permission from a parent or legal guardian) and agree to abide by these Terms of Service.
+                Welcome to <strong>eroticScan</strong> ("Platform", "we", "our", or "us"). By accessing or utilizing our website, reader applications, APIs, and associated reader features, you affirm that you are at least 13 years of age (or have acquired permission from a parent or legal guardian) and agree to abide by these Terms of Service.
               </p>
               <p className={styles.paragraph}>
-                If you do not agree with any provision stated within these terms, you must discontinue your use of KuroYomi and refrain from accessing digital publications on our services immediately.
+                If you do not agree with any provision stated within these terms, you must discontinue your use of eroticScan and refrain from accessing digital publications on our services immediately.
               </p>
             </section>
 
@@ -81,10 +81,10 @@ export const TermsOfService: React.FC = () => {
                 <li>Provide accurate, verifiable, and current email information.</li>
                 <li>Complete mandatory One-Time Password (OTP) 6-digit email verification before executing transactions.</li>
                 <li>Maintain the strict confidentiality of your credentials, password, and session tokens.</li>
-                <li>Immediately notify KuroYomi Support of any suspected unauthorized access or account compromise.</li>
+                <li>Immediately notify eroticScan Support of any suspected unauthorized access or account compromise.</li>
               </ul>
               <div className={`${styles.calloutBox} ${styles.calloutInfo}`}>
-                <strong>Security Notice:</strong> KuroYomi employs multi-layered authentication with cryptographic token rotation. We will never ask you for your account password or unhashed OTP codes via email or chat.
+                <strong>Security Notice:</strong> eroticScan employs multi-layered authentication with cryptographic token rotation. We will never ask you for your account password or unhashed OTP codes via email or chat.
               </div>
             </section>
 
@@ -94,10 +94,10 @@ export const TermsOfService: React.FC = () => {
                 Intellectual Property & Creator Rights
               </h2>
               <p className={styles.paragraph}>
-                All creative assets—including manga panels, cover illustrations, original character designs, translations, logos, trademarks, and reader interface software—are the intellectual property of KuroYomi Platform Inc., our partnered mangaka, authors, publishers, or licensors.
+                All creative assets—including manga panels, cover illustrations, original character designs, translations, logos, trademarks, and reader interface software—are the intellectual property of eroticScan, our partnered mangaka, authors, publishers, or licensors.
               </p>
               <p className={styles.paragraph}>
-                When you unlock or purchase access to a chapter or volume, you obtain a limited, non-exclusive, revocable, non-transferable personal license to view the designated content online via the KuroYomi Reader. You may NOT:
+                When you unlock or purchase access to a chapter or volume, you obtain a limited, non-exclusive, revocable, non-transferable personal license to view the designated content online via the eroticScan Reader. You may NOT:
               </p>
               <ul className={styles.list}>
                 <li>Rip, scrape, capture, or systematically extract chapter image assets or canvas streams.</li>
@@ -112,7 +112,7 @@ export const TermsOfService: React.FC = () => {
                 Coin Purchases, Pricing & Digital Unlocks
               </h2>
               <p className={styles.paragraph}>
-                KuroYomi utilizes virtual tokens known as <strong>KuroYomi Coins</strong> to facilitate chapter unlocks and volume acquisitions.
+                eroticScan utilizes virtual tokens known as <strong>eroticScan Coins</strong> to facilitate chapter unlocks and volume acquisitions.
               </p>
               <ul className={styles.list}>
                 <li><strong>Payment Processing:</strong> Coin purchases use PayPal checkout. Test environments may use PayPal Sandbox; live payments may charge the displayed price.</li>
@@ -136,7 +136,7 @@ export const TermsOfService: React.FC = () => {
               <ul className={styles.list}>
                 <li>Post defamatory, obscene, harassing, hate speech, or sexually explicit unrated comments.</li>
                 <li>Distribute malicious scripts, exploits, bot automations, or denial-of-service payloads against our servers.</li>
-                <li>Attempt unauthorized privilege escalation into the KuroYomi Creator Studio or Admin CMS.</li>
+                <li>Attempt unauthorized privilege escalation into the eroticScan Creator Studio or Admin CMS.</li>
               </ul>
             </section>
 
@@ -156,7 +156,7 @@ export const TermsOfService: React.FC = () => {
                 Warranty Disclaimers & Limitation of Liability
               </h2>
               <p className={styles.paragraph}>
-                KuroYomi is provided on an "as is" and "as available" basis. While we strive for 99.9% reader uptime and ultra-fast image caching, we do not warrant that service will be uninterrupted, error-free, or entirely resilient to third-party telecommunication disruptions.
+                eroticScan is provided on an "as is" and "as available" basis. While we strive for 99.9% reader uptime and ultra-fast image caching, we do not warrant that service will be uninterrupted, error-free, or entirely resilient to third-party telecommunication disruptions.
               </p>
             </section>
 
@@ -166,7 +166,7 @@ export const TermsOfService: React.FC = () => {
                 Inquiries & Legal Notices
               </h2>
               <p className={styles.paragraph}>
-                For inquiries, copyright concerns, DMCA takedown requests, or questions regarding these Terms, contact our legal counsel via email at <a href="mailto:legal@kuroyomi.com" style={{ color: 'var(--color-brand-primary)' }}>legal@kuroyomi.com</a> or visit our <a href="/support" style={{ color: 'var(--color-brand-primary)' }}>Contact Support</a> page.
+                For inquiries, copyright concerns, DMCA takedown requests, or questions regarding these Terms, contact our legal counsel via email at <a href="mailto:legal@eroticscan.com" style={{ color: 'var(--color-brand-primary)' }}>legal@eroticscan.com</a> or visit our <a href="/support" style={{ color: 'var(--color-brand-primary)' }}>Contact Support</a> page.
               </p>
             </section>
           </main>

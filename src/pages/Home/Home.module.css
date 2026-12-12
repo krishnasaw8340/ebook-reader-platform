@@ -2,7 +2,7 @@
 /* HOME PAGE — MythToons & Modern Manhwa/Novel Platform Theme    */
 /* ============================================================ */
 .home {
-  padding-bottom: 80px;
+  padding-bottom: 16px;
 }
 
 /* Top Search & Filter Bar */
@@ -25,43 +25,89 @@
 .searchBar {
   position: relative;
   width: 100%;
-  max-width: 480px;
+  max-width: 520px;
+  padding: 2px;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.searchBar::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    #E91E63,
+    #FF8A65,
+    #FBBF24,
+    #22C55E,
+    #06B6D4,
+    #6366F1,
+    #A855F7,
+    #E91E63
+  );
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: prideBorderSpin 6s linear infinite;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@keyframes prideBorderSpin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
 .searchIcon {
   position: absolute;
-  left: 14px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   pointer-events: none;
+  z-index: 2;
 }
 
 .searchInput {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background-color: rgba(18, 16, 24, 0.72);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: none;
   border-radius: var(--radius-full);
-  padding: 10px 38px 10px 38px;
+  padding: 10px 40px 10px 40px;
   font-size: 13px;
+  color: #FFFFFF;
+  transition: background-color var(--transition-fast);
+}
+
+:global([data-theme="light"]) .searchInput {
+  background-color: rgba(255, 255, 255, 0.78);
   color: var(--color-text-primary);
-  box-shadow: var(--color-shadow-sm);
-  transition: all var(--transition-fast);
 }
 
 .searchInput::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }
 
 .searchInput:focus {
-  border-color: var(--color-brand-primary);
-  background-color: var(--color-surface-elevated);
-  box-shadow: 0 0 0 3px var(--color-interaction-focus-ring);
+  outline: none;
+  background-color: rgba(25, 23, 29, 0.84);
+}
+
+:global([data-theme="light"]) .searchInput:focus {
+  background-color: rgba(255, 255, 255, 0.9);
 }
 
 .searchClear {
   position: absolute;
-  right: 12px;
+  right: 14px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
@@ -71,10 +117,17 @@
   font-size: 18px;
   line-height: 1;
   padding: 2px;
+  z-index: 2;
 }
 
 .searchClear:hover {
   color: var(--color-text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchBar::before {
+    animation: none;
+  }
 }
 
 .formatTabs {
@@ -119,6 +172,162 @@
   overflow: hidden;
   background: var(--hero-container-bg);
   border-bottom: 1px solid var(--color-border);
+}
+
+.heroEditorial {
+  padding: 24px 0 12px;
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.heroEyebrow {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #FF4FA3;
+}
+
+.heroHeadline {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+}
+
+.heroSubheadline {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #F3D5E8;
+}
+
+.heroDescription {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #C4B5C9;
+  max-width: 580px;
+}
+
+.heroCtaRow {
+  margin-top: 4px;
+}
+
+.heroCtaBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--gradient-primary);
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(233, 30, 99, 0.3);
+  transition: filter var(--transition-fast), transform var(--transition-fast);
+}
+
+.heroCtaBtn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+@media (min-width: 768px) {
+  .heroEditorial {
+    padding: 36px 0 16px;
+    gap: 10px;
+  }
+
+  .heroHeadline {
+    font-size: 34px;
+  }
+
+  .heroSubheadline {
+    font-size: 15px;
+  }
+
+  .heroDescription {
+    font-size: 14px;
+  }
+}
+
+/* Bottom Brand Statement */
+.brandStatementSection {
+  position: relative;
+  margin: 36px 0 0;
+  padding: 32px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(42, 16, 46, 0.92) 0%, rgba(25, 23, 29, 0.96) 55%, rgba(76, 29, 101, 0.72) 100%);
+  border: 1px solid rgba(233, 30, 99, 0.25);
+  overflow: hidden;
+  text-align: center;
+}
+
+:global([data-theme="light"]) .brandStatementSection {
+  background: linear-gradient(135deg, #F1EAF5 0%, #FFFFFF 55%, #F7E8F2 100%);
+  border-color: var(--color-border);
+}
+
+.brandStatementGlow {
+  position: absolute;
+  inset: -40% 10% auto;
+  height: 160px;
+  background: radial-gradient(circle, rgba(233, 30, 99, 0.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.brandStatementInner {
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brandStatementHeading {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--color-text-primary);
+}
+
+@media (min-width: 768px) {
+  .brandStatementSection {
+    padding: 42px 32px;
+  }
+
+  .brandStatementHeading {
+    font-size: 30px;
+  }
+}
+
+.brandStatementDesc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.brandStatementClosing {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-brand-primary);
+  letter-spacing: 0.01em;
 }
 
 /* ============================================================ */
@@ -650,6 +859,66 @@
   justify-content: space-between;
   gap: 6px;
   font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+/* Genre, Trope & Mood Discovery Grids */
+.discoveryChipsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.discoveryChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.discoveryChip:hover {
+  background-color: var(--color-surface-elevated);
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+  transform: translateY(-1px);
+}
+
+.moodChip {
+  border-color: rgba(168, 85, 247, 0.3);
+}
+
+.moodChip:hover {
+  border-color: var(--color-brand-secondary);
+  color: var(--color-brand-secondary);
+}
+
+.tropeMoodGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tropeMoodGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tropeMoodLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--color-text-secondary);
 }
 

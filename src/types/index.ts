@@ -297,6 +297,9 @@ export interface QueryBookParams {
   categoryId?: string;
   genreId?: string;
   tagId?: string;
+  genreSlugs?: string;
+  tropeSlugs?: string;
+  moodSlugs?: string;
   status?: string;
   pricingModel?: string;
   isPremium?: boolean;

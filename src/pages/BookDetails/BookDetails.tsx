@@ -11,7 +11,10 @@ import {
   Search, 
   Share2, 
   Check,
+  ChevronRight,
   Lock,
+  Star,
+  User as UserIcon,
   X
 } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
@@ -46,6 +49,7 @@ export const BookDetails: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'chapters' | 'volumes' | 'preview'>('chapters');
   const [chapterSearch, setChapterSearch] = useState('');
   const [sortAsc, setSortAsc] = useState(true);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [purchasing, setPurchasing] = useState(false);
@@ -171,8 +175,12 @@ export const BookDetails: React.FC = () => {
     }
   };
   const displayTitle = currentBook?.title || series?.title || 'Untitled';
-  const displayDescription = currentBook?.description || series?.description || 'NA';
-  const displayStatus = currentBook?.status || series?.status || 'PUBLISHED';
+  const displayDescription = (currentBook?.description || series?.description || '').trim();
+  const displayStatus = currentBook?.status || series?.status || '';
+  const displayAuthor = currentBook?.author || null;
+  const displayGenres = Array.isArray(currentBook?.genres) ? currentBook.genres.filter(Boolean) : [];
+  const displayTags = Array.isArray(currentBook?.tags) ? currentBook.tags.filter(Boolean) : [];
+  const displayRating = Number(currentBook?.averageRating ?? 0);
   const allBookChapters = currentBook 
     ? chapters.filter(c => (c.book_id === currentBook.id || (c as any).bookId === currentBook.id))
     : [];
@@ -197,6 +205,10 @@ export const BookDetails: React.FC = () => {
 
   const userProgress = readingProgress.find(p => seriesBooks.some(b => b.id === p.book_id));
   const hasReadingProgress = !!userProgress;
+  const progressChapter = userProgress
+    ? allBookChapters.find((c) => c.id === userProgress.chapter_id)
+    : undefined;
+  const isLongSynopsis = displayDescription.length > 180;
 
   const handleReadNow = () => {
     if (!currentBook) return;
@@ -224,9 +236,17 @@ export const BookDetails: React.FC = () => {
     }
   };
 
-  const relatedSeries = series
-    ? bookSeries
-        .filter(s => s.id !== series.id && s.status === series.status)
+  // Related stories based on shared genres, shared tags, or same series
+  const relatedBooks = currentBook
+    ? books
+        .filter((b) => {
+          if (b.id === currentBook.id) return false;
+          if (b.status && b.status !== 'PUBLISHED') return false;
+          const sameSeries = Boolean(series && (b.series_id === series.id || (b as any).seriesId === series.id));
+          const sharedGenre = displayGenres.length > 0 && (b.genres || []).some((g) => displayGenres.includes(g));
+          const sharedTag = displayTags.length > 0 && (b.tags || []).some((t) => displayTags.includes(t));
+          return sameSeries || sharedGenre || sharedTag;
+        })
         .slice(0, 5)
     : [];
 
@@ -268,47 +288,79 @@ export const BookDetails: React.FC = () => {
         <Breadcrumbs items={breadcrumbItems} />
 
         <div className={styles.heroSection}>
-          {/* Cover Poster */}
-          <div className={styles.coverWrapper}>
-            <img 
-              src={coverSrc} 
-              alt={displayTitle}
-              className={styles.coverImg}
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = getFallbackCoverUrl(displayTitle, 'Book');
-              }}
-            />
+          <div className={styles.heroTopRow}>
+            {/* Cover Poster */}
+            <div className={styles.coverWrapper}>
+              <img 
+                src={coverSrc} 
+                alt={displayTitle}
+                className={styles.coverImg}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = getFallbackCoverUrl(displayTitle, 'Book');
+                }}
+              />
+            </div>
+
+            {/* Identity & Metadata Block */}
+            <div className={styles.headerInfo}>
+              {(displayStatus || series) && (
+                <div className={styles.badgesRow}>
+                  {displayStatus && (
+                    <span className={styles.statusBadge} style={{ color: statusColor, borderColor: statusColor }}>
+                      <span className={styles.statusDot} style={{ backgroundColor: statusColor }} />
+                      {displayStatus}
+                    </span>
+                  )}
+                  {series && (
+                    <button
+                      type="button"
+                      className={styles.seriesChipBtn}
+                      onClick={() => navigate(`/series/${series.slug || series.id}`)}
+                    >
+                      {series.title}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <h1 className={styles.title}>{displayTitle}</h1>
+
+              {/* Compact Reading Metadata Row */}
+              <div className={styles.metaRow}>
+                {displayAuthor && (
+                  <span className={styles.metaItem}>
+                    <UserIcon size={13} aria-hidden="true" />
+                    {displayAuthor}
+                  </span>
+                )}
+                <span className={styles.metaItem}>
+                  <Layers size={13} aria-hidden="true" />
+                  {allBookChapters.length} {allBookChapters.length === 1 ? 'Chapter' : 'Chapters'}
+                </span>
+                {displayRating > 0 && (
+                  <span className={styles.metaItem}>
+                    <Star size={13} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />
+                    {displayRating.toFixed(1)}
+                  </span>
+                )}
+              </div>
+
+              {(displayGenres.length > 0 || displayTags.length > 0) && (
+                <div className={styles.tagsRow}>
+                  {displayGenres.map((genre) => (
+                    <span key={`g-${genre}`} className={styles.genreTag}>{genre}</span>
+                  ))}
+                  {displayTags.slice(0, 5).map((tag) => (
+                    <span key={`t-${tag}`} className={styles.tropeTag}>{tag}</span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Metadata Block */}
-          <div className={styles.headerInfo}>
-            <div className={styles.badgesRow}>
-              <span className={styles.statusBadge} style={{ color: statusColor, borderColor: statusColor }}>
-                <span className={styles.statusDot} style={{ backgroundColor: statusColor }} />
-                {displayStatus}
-              </span>
-              <span className={styles.formatBadge}>NA</span>
-            </div>
-
-            <h1 className={styles.title}>{displayTitle}</h1>
-
-            {/* Quick Stats Strip */}
-            <div className={styles.statsStrip}>
-              <div className={styles.statItem}>
-                <Layers size={14} className={styles.statIcon} />
-                <span className={styles.statBold}>{allBookChapters.length}</span>
-                <span className={styles.statMuted}>Chapters</span>
-              </div>
-            </div>
-
-            {/* Synopsis */}
-            <div className={styles.synopsisBlock}>
-              <h3>Synopsis</h3>
-              <p>{displayDescription}</p>
-            </div>
-
-            {/* Primary Action Buttons */}
+          {/* Primary & Secondary Actions */}
+          <div className={styles.heroActionsContainer}>
             <div className={styles.actionButtonsRow}>
               {isBookPaid && !bookOwned ? (
                 <button className={styles.btnReadPrimary} onClick={() => void handlePurchaseBook()}>
@@ -318,23 +370,35 @@ export const BookDetails: React.FC = () => {
               ) : (
                 <button className={styles.btnReadPrimary} onClick={handleReadNow} disabled={!currentBook || allBookChapters.length === 0}>
                   <Play size={16} fill="currentColor" />
-                  {hasReadingProgress ? 'Continue Reading' : 'Read Now'}
+                  {hasReadingProgress ? 'CONTINUE READING' : 'READ NOW'}
                 </button>
               )}
 
-              <button 
-                className={`${styles.btnBookmark} ${isBookmarked ? styles.activeBookmark : ''}`}
-                onClick={() => {
-                  const targetBookId = currentBook?.id || series?.id || '';
-                  toggleBookmark(targetBookId);
-                  if (isAuthenticated && currentBook?.id && !isBookmarked) {
-                    void libraryService.addBookmark({ bookId: currentBook.id });
-                  }
-                }}
-              >
-                <Bookmark size={16} fill={isBookmarked ? "currentColor" : "none"} />
-                {isBookmarked ? 'In Library' : 'Add to Library'}
-              </button>
+              <div className={styles.secondaryActions}>
+                <button 
+                  className={`${styles.btnBookmark} ${isBookmarked ? styles.activeBookmark : ''}`}
+                  onClick={() => {
+                    const targetBookId = currentBook?.id || series?.id || '';
+                    toggleBookmark(targetBookId);
+                    if (isAuthenticated && currentBook?.id && !isBookmarked) {
+                      void libraryService.addBookmark({ bookId: currentBook.id });
+                    }
+                  }}
+                >
+                  <Bookmark size={15} fill={isBookmarked ? "currentColor" : "none"} />
+                  {isBookmarked ? 'Saved to Library' : 'Add to Library'}
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.btnShareIcon}
+                  onClick={handleShare}
+                  title="Share"
+                  aria-label={copiedLink ? 'Link copied' : 'Share book'}
+                >
+                  {copiedLink ? <Check size={16} style={{ color: '#22c55e' }} /> : <Share2 size={16} />}
+                </button>
+              </div>
 
               {isAuthenticated && currentBook && (
                 <select
@@ -346,18 +410,9 @@ export const BookDetails: React.FC = () => {
                     setReadingStatus(val);
                     await libraryService.setBookStatus(currentBook.id, val);
                   }}
-                  style={{
-                    padding: '10px 14px',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid var(--color-border)',
-                    background: 'var(--color-surface)',
-                    color: 'var(--color-text-primary)',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
+                  className={styles.statusSelect}
                 >
-                  <option value="">Set Status...</option>
+                  <option value="">Reading Status...</option>
                   <option value="WANT_TO_READ">Want to Read</option>
                   <option value="CURRENTLY_READING">Currently Reading</option>
                   <option value="COMPLETED">Completed</option>
@@ -365,14 +420,41 @@ export const BookDetails: React.FC = () => {
                   <option value="DROPPED">Dropped</option>
                 </select>
               )}
-
-              <button className={styles.btnShare} onClick={handleShare} title="Share series">
-                {copiedLink ? <Check size={16} style={{ color: '#10b981' }} /> : <Share2 size={16} />}
-                {copiedLink ? 'Copied Link' : 'Share'}
-              </button>
             </div>
+
+            {hasReadingProgress && userProgress && (
+              <div className={styles.resumeContext}>
+                Resuming at{' '}
+                <strong>
+                  Ch. {progressChapter?.chapter_no ?? progressChapter?.chapterNumber ?? '?'}
+                </strong>
+                {userProgress.last_pdf_page ? ` · Page ${userProgress.last_pdf_page}` : ''}
+                {typeof userProgress.progress_percent === 'number' && userProgress.progress_percent > 0
+                  ? ` · ${Math.round(userProgress.progress_percent)}%`
+                  : ''}
+              </div>
+            )}
           </div>
         </div>
+
+        {/* About This Story (Synopsis) — only shown when real synopsis exists */}
+        {displayDescription && (
+          <section className={styles.synopsisSection} aria-label="About this story">
+            <h2 className={styles.synopsisHeading}>About This Story</h2>
+            <p className={`${styles.synopsisText} ${!synopsisExpanded && isLongSynopsis ? styles.synopsisClamped : ''}`}>
+              {displayDescription}
+            </p>
+            {isLongSynopsis && (
+              <button
+                type="button"
+                className={styles.readMoreBtn}
+                onClick={() => setSynopsisExpanded((prev) => !prev)}
+              >
+                {synopsisExpanded ? 'Show Less' : 'Read More'}
+              </button>
+            )}
+          </section>
+        )}
 
         {/* Volume / Season Picker if multiple books exist */}
         {seriesBooks.length > 1 && (
@@ -396,39 +478,44 @@ export const BookDetails: React.FC = () => {
           </div>
         )}
 
-        {/* Chapter List Section (MythToons UX) */}
+        {/* Chapters Section */}
         <section className={styles.chaptersSection}>
           <div className={styles.chaptersHeaderRow}>
             <div className={styles.chaptersTitleGroup}>
-              <h2>Chapter Releases</h2>
-              <span className={styles.chapterCounterBadge}>{allBookChapters.length} Total</span>
-            </div>
-
-            {/* Chapter Controls: Search & Sort */}
-            <div className={styles.chapterControls}>
-              <div className={styles.chapterSearchBox}>
-                <Search size={14} className={styles.chapterSearchIcon} />
-                <input 
-                  type="text"
-                  placeholder="Filter chapter number..."
-                  value={chapterSearch}
-                  onChange={(e) => setChapterSearch(e.target.value)}
-                  className={styles.chapterSearchInput}
-                />
-                {chapterSearch && (
-                  <button className={styles.searchClearBtn} onClick={() => setChapterSearch('')}>×</button>
-                )}
+              <div>
+                <h2>CHAPTERS</h2>
+                <p className={styles.chaptersSubtext}>Explore the story chapter by chapter.</p>
               </div>
-
-              <button 
-                className={styles.sortToggleBtn}
-                onClick={() => setSortAsc(!sortAsc)}
-                title={sortAsc ? 'Sorting Ascending (1 → N)' : 'Sorting Descending (N → 1)'}
-              >
-                <ArrowUpDown size={14} />
-                <span>{sortAsc ? 'Asc (1→N)' : 'Desc (N→1)'}</span>
-              </button>
+              <span className={styles.chapterCounterBadge}>Chapters · {allBookChapters.length}</span>
             </div>
+
+            {/* Chapter Controls: shown when > 4 chapters */}
+            {allBookChapters.length > 4 && (
+              <div className={styles.chapterControls}>
+                <div className={styles.chapterSearchBox}>
+                  <Search size={14} className={styles.chapterSearchIcon} />
+                  <input 
+                    type="text"
+                    placeholder="Chapter #"
+                    value={chapterSearch}
+                    onChange={(e) => setChapterSearch(e.target.value)}
+                    className={styles.chapterSearchInput}
+                  />
+                  {chapterSearch && (
+                    <button className={styles.searchClearBtn} onClick={() => setChapterSearch('')} aria-label="Clear chapter filter">×</button>
+                  )}
+                </div>
+
+                <button 
+                  className={styles.sortToggleBtn}
+                  onClick={() => setSortAsc(!sortAsc)}
+                  title={sortAsc ? 'Sorting Ascending (1 → N)' : 'Sorting Descending (N → 1)'}
+                >
+                  <ArrowUpDown size={14} />
+                  <span>{sortAsc ? '1→N' : 'N→1'}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Chapter List */}
@@ -437,9 +524,14 @@ export const BookDetails: React.FC = () => {
               filteredChapters.map((chapter) => {
                 const isUnlocked = isChapterUnlocked(chapter.id);
                 const isCurrentRead = userProgress?.chapter_id === chapter.id;
+                const rawDate = chapter.created_at || (chapter as any).createdAt;
+                const formattedDate = rawDate
+                  ? new Date(rawDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                  : null;
 
                 return (
-                  <div 
+                  <button
+                    type="button"
                     key={chapter.id} 
                     className={`${styles.chapterRowItem} ${isCurrentRead ? styles.activeReadRow : ''}`}
                     onClick={() => void handleChapterClick(chapter.id)}
@@ -454,30 +546,35 @@ export const BookDetails: React.FC = () => {
                     </div>
 
                     <div className={styles.chapterRowRight}>
-                      <span className={styles.chapterReleaseTime}>
-                        <Clock size={11} />
-                        {chapter.created_at || (chapter as any).createdAt
-                          ? new Date(chapter.created_at || (chapter as any).createdAt || '').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                          : 'NA'}
-                      </span>
+                      {formattedDate && (
+                        <span className={styles.chapterReleaseTime}>
+                          <Clock size={11} aria-hidden="true" />
+                          {formattedDate}
+                        </span>
+                      )}
 
                       {chapter.coin_cost > 0 || (isBookPaid && !bookOwned) ? (
                         isUnlocked ? (
                           <span className={`${styles.lockBadge} ${styles.unlocked}`}>
-                            <BookOpen size={11} /> Unlocked
+                            <BookOpen size={11} aria-hidden="true" /> Unlocked
                           </span>
                         ) : (
                           <span className={`${styles.lockBadge} ${styles.locked}`}>
-                            <Coins size={11} /> {isBookPaid && !bookOwned ? `${bookCoinPrice} Coins (Book)` : `${chapter.coin_cost} Coins`}
+                            <Lock size={11} aria-hidden="true" /> {isBookPaid && !bookOwned ? `${bookCoinPrice} Coins` : `${chapter.coin_cost} Coins`}
                           </span>
                         )
                       ) : (
                         <span className={`${styles.lockBadge} ${styles.free}`}>Free</span>
                       )}
+                      <ChevronRight size={15} className={styles.chapterChevron} aria-hidden="true" />
                     </div>
-                  </div>
+                  </button>
                 );
               })
+            ) : allBookChapters.length === 0 ? (
+              <div className={styles.noChaptersBox}>
+                <p>No chapters published yet.</p>
+              </div>
             ) : (
               <div className={styles.noChaptersBox}>
                 <p>No chapters match your search filter.</p>
@@ -489,18 +586,36 @@ export const BookDetails: React.FC = () => {
           </div>
         </section>
 
-        {/* Related / Recommended Series Shelf */}
-        {relatedSeries.length > 0 && (
+        {/* Related Stories Shelf */}
+        {relatedBooks.length > 0 && (
           <section className={styles.relatedSection}>
             <div className={styles.relatedHeader}>
-              <h2>You May Also Like</h2>
+              <h2>More Stories to Fall For</h2>
               <button className={styles.viewAllBtn} onClick={() => navigate('/browse')}>
-                Browse More
+                See All
               </button>
             </div>
             <div className={styles.relatedGrid}>
-              {relatedSeries.map(s => (
-                <BookCard key={s.id} series={s} />
+              {relatedBooks.map((b) => (
+                <BookCard
+                  key={b.id}
+                  series={{
+                    id: b.id,
+                    title: b.title,
+                    slug: b.slug,
+                    description: b.description ?? null,
+                    status: b.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING',
+                    cover_image: b.coverUrl || b.cover_image || '',
+                    created_at: b.created_at || '',
+                  }}
+                  onClick={() =>
+                    navigate(
+                      b.series_id || (b as any).seriesId
+                        ? `/series/book/${b.slug || b.id}`
+                        : `/book/${b.slug || b.id}`,
+                    )
+                  }
+                />
               ))}
             </div>
           </section>

@@ -37,7 +37,7 @@ export const PrivacyPolicy: React.FC = () => {
           </div>
           <h1 className={styles.title}>Privacy Policy</h1>
           <p className={styles.subtitle}>
-            Your privacy and digital security matter to us. Learn how KuroYomi collects, safeguards, and respects your personal reading data.
+            Your privacy and digital security matter to us. Learn how eroticScan collects, safeguards, and respects your personal reading data.
           </p>
         </header>
 
@@ -94,7 +94,7 @@ export const PrivacyPolicy: React.FC = () => {
                 Reading Progress & Cloud Library Sync
               </h2>
               <p className={styles.paragraph}>
-                When you read a series on KuroYomi, our client synchronizes your current scroll percentage, active volume, and completed chapters with your account. This enables seamless cross-device resumption, allowing you to switch between desktop and mobile reading without losing your place.
+                When you read a series on eroticScan, our client synchronizes your current scroll percentage, active volume, and completed chapters with your account. This enables seamless cross-device resumption, allowing you to switch between desktop and mobile reading without losing your place.
               </p>
             </section>
 
@@ -104,11 +104,11 @@ export const PrivacyPolicy: React.FC = () => {
                 Data Security, Passwords & Encryption
               </h2>
               <p className={styles.paragraph}>
-                Security is foundational to KuroYomi's architecture:
+                Security is foundational to eroticScan's architecture:
               </p>
               <ul className={styles.list}>
                 <li><strong>Password Hashing:</strong> Passwords are never stored in plaintext and are salted and hashed utilizing Argon2 / bcrypt cryptographic algorithms.</li>
-                <li><strong>Secure Transport:</strong> All data in transit between your browser and KuroYomi servers is encrypted via TLS 1.3 / HTTPS.</li>
+                <li><strong>Secure Transport:</strong> All data in transit between your browser and eroticScan servers is encrypted via TLS 1.3 / HTTPS.</li>
                 <li><strong>Tokenized Sessions:</strong> Authentication relies on JSON Web Tokens (JWT) with automatic refresh token rotation.</li>
               </ul>
               <div className={`${styles.calloutBox} ${styles.calloutInfo}`}>
@@ -137,7 +137,7 @@ export const PrivacyPolicy: React.FC = () => {
                 Third-Party Infrastructure
               </h2>
               <p className={styles.paragraph}>
-                To provide fast, resilient media delivery, KuroYomi partners with trusted enterprise cloud infrastructure providers:
+                To provide fast, resilient media delivery, eroticScan partners with trusted enterprise cloud infrastructure providers:
               </p>
               <ul className={styles.list}>
                 <li><strong>Amazon Web Services (AWS S3 & CloudFront):</strong> Encrypted asset hosting for high-resolution manga pages and chapter volumes.</li>
@@ -167,7 +167,7 @@ export const PrivacyPolicy: React.FC = () => {
                 Contact Our Data Protection Team
               </h2>
               <p className={styles.paragraph}>
-                If you have questions regarding our privacy practices or wish to submit a data erasure request, contact our Data Protection Officer at <a href="mailto:privacy@kuroyomi.com" style={{ color: 'var(--color-brand-primary)' }}>privacy@kuroyomi.com</a> or message us via our <a href="/support" style={{ color: 'var(--color-brand-primary)' }}>Support Center</a>.
+                If you have questions regarding our privacy practices or wish to submit a data erasure request, contact our Data Protection Officer at <a href="mailto:privacy@eroticscan.com" style={{ color: 'var(--color-brand-primary)' }}>privacy@eroticscan.com</a> or message us via our <a href="/support" style={{ color: 'var(--color-brand-primary)' }}>Support Center</a>.
               </p>
             </section>
           </main>

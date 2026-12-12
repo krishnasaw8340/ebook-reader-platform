@@ -154,7 +154,7 @@ export const AdminUsers: React.FC = () => {
                                                     />
                                                     <div>
                                                         <div style={{ fontWeight: 700, color: 'var(--color-text-primary)' }}>
-                                                            {u.full_name || u.username || 'KuroYomi Reader'}
+                                                            {u.full_name || u.username || 'eroticScan Reader'}
                                                         </div>
                                                         <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                                                             {u.email}

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Search, 
-  BookOpen, 
-  ChevronRight, 
-  Compass, 
+import {
+  Search,
+  BookOpen,
+  ChevronRight,
+  Compass,
   Layers
 } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
@@ -21,20 +21,20 @@ import {
   LatestUpdatesSection,
   SlowBurnSection,
   MostBookmarkedSection,
-  MostReviewedSeriesSection,
   TopRatedSection,
   HiddenGemsSection,
   ComingSoonSection,
+  GenreDiscoverySection,
+  TropeMoodDiscoverySection,
 } from '../../components/home/HomeSections';
+import { homeService } from '../../services/homeService';
 import styles from './Home.module.css';
 
-const FORMAT_TABS = ['All', 'Manhwa', 'Manga', 'Webtoon', 'Novel'] as const;
 const STATUS_FILTERS = ['All', 'Ongoing', 'Completed'] as const;
 
 export const Home: React.FC = () => {
   const navigate = useNavigate();
   const { bookSeries, books, loading } = useUser();
-  const [activeFormat, setActiveFormat] = useState<string>('All');
   const [activeStatus, setActiveStatus] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -45,10 +45,10 @@ export const Home: React.FC = () => {
 
   // Search filter
   const searchFilteredSeries = searchQuery.trim()
-    ? bookSeries.filter(s => 
-        s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
-      )
+    ? bookSeries.filter(s =>
+      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (s.description && s.description.toLowerCase().includes(searchQuery.toLowerCase()))
+    )
     : null;
 
   // Catalog filtered by status
@@ -66,6 +66,12 @@ export const Home: React.FC = () => {
   const availableSeriesList = bookSeries.slice(0, 10);
 
   const handleHeroRead = (book: Book) => {
+    void homeService.recordDiscoveryEvent({
+      eventType: 'HERO_POSTER_CLICK',
+      targetType: 'BOOK',
+      targetId: book.id,
+      queryText: book.title,
+    });
     const hasSeries = Boolean(book.series_id || (book as any).seriesId);
     navigate(
       hasSeries
@@ -76,47 +82,43 @@ export const Home: React.FC = () => {
 
   return (
     <div className={styles.home}>
-      {/* Top Hero + Search Atmospheric Zone starting right after Navbar */}
+      {/* Top Hero Atmospheric Zone starting right after Navbar */}
       <div className={styles.heroContainer}>
         <AnimatedMangaBackground overlayIntensity="light" />
 
-        {/* Search Header Bar */}
-        <div className="main-container" style={{ position: 'relative', zIndex: 2 }}>
-          <div className={styles.topSearchWrapper}>
-            <div className={styles.searchBar}>
-              <Search size={16} className={styles.searchIcon} />
-              <input
-                type="text"
-                placeholder="Search manhwa, manga, webtoons, creators..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className={styles.searchInput}
-              />
-              {searchQuery && (
-                <button 
-                  className={styles.searchClear} 
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                >
-                  ×
-                </button>
-              )}
-            </div>
-
-            {/* Quick Format Filter Tabs */}
-            <div className={`${styles.formatTabs} no-scrollbar`}>
-              {FORMAT_TABS.map(tab => (
+        {/* Hero Brand Messaging (Separate from FeaturedPosterCarousel) */}
+        {!searchFilteredSeries && (
+          <div className="main-container" style={{ position: 'relative', zIndex: 2 }}>
+            <div className={styles.heroEditorial}>
+              <span className={styles.heroEyebrow}>A NEW WORLD OF BL &amp; GAY MANGA</span>
+              <h1 className={styles.heroHeadline}>
+                Love has no boundaries. Neither do our stories.
+              </h1>
+              <p className={styles.heroSubheadline}>
+                Your world. Your stories. Your kind of love.
+              </p>
+              <p className={styles.heroDescription}>
+                Discover captivating BL, gay romance, fantasy, passion and unforgettable characters. Find the stories you&apos;ve been looking for.
+              </p>
+              <div className={styles.heroCtaRow}>
                 <button
-                  key={tab}
-                  className={`${styles.formatTab} ${activeFormat === tab ? styles.formatTabActive : ''}`}
-                  onClick={() => setActiveFormat(tab)}
+                  type="button"
+                  className={styles.heroCtaBtn}
+                  onClick={() => {
+                    void homeService.recordDiscoveryEvent({
+                      eventType: 'HERO_EXPLORE_CLICK',
+                      targetType: 'PAGE',
+                      queryText: '/browse',
+                    });
+                    navigate('/browse');
+                  }}
                 >
-                  {tab}
+                  Read EroticScan <ChevronRight size={16} aria-hidden="true" />
                 </button>
-              ))}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Horizontal Featured Poster Carousel inside the atmospheric zone */}
         {!searchFilteredSeries && !loading && heroBooks.length > 0 && (
@@ -128,11 +130,11 @@ export const Home: React.FC = () => {
       {searchFilteredSeries ? (
         <div className="main-container">
           <section className={styles.section}>
-            <Breadcrumbs 
+            <Breadcrumbs
               items={[
                 { label: 'Home', path: '/' },
                 { label: `Search: "${searchQuery}"` }
-              ]} 
+              ]}
             />
             <div className={styles.sectionHeader}>
               <h2>Search Results</h2>
@@ -204,14 +206,17 @@ export const Home: React.FC = () => {
             {/* 8. Top Rated */}
             <TopRatedSection />
 
-            {/* Most Reviewed Series */}
-            <MostReviewedSeriesSection />
-
             {/* 9. Hidden Gems */}
             <HiddenGemsSection />
 
             {/* 10. Coming Soon */}
             <ComingSoonSection />
+
+            {/* Genre Discovery ("Find Your Kind of Love") */}
+            <GenreDiscoverySection />
+
+            {/* Trope & Mood Discovery */}
+            <TropeMoodDiscoverySection />
 
             {/* Popular Books (Standalone ONLY) */}
             {popularStandaloneBooks.length > 0 && (
@@ -296,6 +301,22 @@ export const Home: React.FC = () => {
                   </button>
                 </div>
               )}
+            </section>
+
+            {/* Bottom Brand Statement */}
+            <section className={styles.brandStatementSection} aria-label="eroticScan brand statement">
+              <div className={styles.brandStatementGlow} aria-hidden="true" />
+              <div className={styles.brandStatementInner}>
+                <h2 className={`${styles.brandStatementHeading} berkshire-swash-regular`}>
+                  More than manga. A world of our own.
+                </h2>
+                <p className={styles.brandStatementDesc}>
+                  Every reader deserves stories they can connect with. Stories of love, identity, desire, friendship, heartbreak and belonging.
+                </p>
+                <p className={styles.brandStatementClosing}>
+                  Welcome to eroticScan. Your stories belong here.
+                </p>
+              </div>
             </section>
           </div>
         </>

@@ -25,6 +25,7 @@ import {
 } from '../../services/homeService';
 import { useAuthStore } from '../../store/auth.store';
 import { useUser } from '../../contexts/UserContext';
+import { catalogService, type DiscoveryCategoryItem } from '../../services/catalogService';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from '../../pages/Home/Home.module.css';
 
@@ -92,8 +93,8 @@ export const FeaturedSeriesSection: React.FC = () => {
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
         <div className={styles.sectionTitleBlock}>
-          <h2><Sparkles size={18} className={styles.sparkleIcon} /> Featured Series</h2>
-          <p className={styles.sectionSubtext}>Curated picks selected by the eroticScan editorial team.</p>
+          <h2><Sparkles size={18} className={styles.sparkleIcon} /> Your Next Obsession</h2>
+          <p className={styles.sectionSubtext}>Stories you won't want to put down. Discover your next favourite.</p>
         </div>
         <button className={styles.viewAll} onClick={() => navigate('/series')}>
           See All <ChevronRight size={14} />
@@ -181,8 +182,8 @@ export const ContinueReadingSection: React.FC = () => {
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
         <div className={styles.sectionTitleBlock}>
-          <h2><BookOpen size={18} className={styles.sectionIcon} /> Continue Reading</h2>
-          <p className={styles.sectionSubtext}>Pick up right where you left off.</p>
+          <h2><BookOpen size={18} className={styles.sectionIcon} /> Pick Up Where You Left Off</h2>
+          <p className={styles.sectionSubtext}>Your favourite characters are waiting. Continue your story.</p>
         </div>
         <button className={styles.viewAll} onClick={() => navigate('/library')}>
           My Library <ChevronRight size={14} />
@@ -257,8 +258,8 @@ export const TrendingNowSection: React.FC = () => {
     <section id="trending-now" className={styles.section}>
       <div className={styles.sectionHeader}>
         <div className={styles.sectionTitleBlock}>
-          <h2><Flame size={18} className={styles.rankingFlameIcon} /> Trending Now</h2>
-          <p className={styles.sectionSubtext}>The most-viewed series across eroticScan.</p>
+          <h2><Flame size={18} className={styles.rankingFlameIcon} /> Everyone's Reading</h2>
+          <p className={styles.sectionSubtext}>The stories capturing hearts and keeping readers hooked.</p>
         </div>
         <div className={styles.sectionHeaderActions}>
           <PeriodFilter value={period} onChange={setPeriod} label="Trending time period" />
@@ -421,8 +422,8 @@ export const LatestUpdatesSection: React.FC = () => {
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
         <div className={styles.sectionTitleBlock}>
-          <h2><Clock size={18} className={styles.clockIcon} /> Latest Updates</h2>
-          <p className={styles.sectionSubtext}>Recently published chapters across standalone and series books.</p>
+          <h2><Clock size={18} className={styles.clockIcon} /> Fresh Chapters. New Feelings.</h2>
+          <p className={styles.sectionSubtext}>Your favourite stories just got another chapter. Don't miss a moment.</p>
         </div>
         <button className={styles.viewAll} onClick={() => navigate('/browse?sort=latest')}>
           See All <ChevronRight size={14} />
@@ -597,8 +598,8 @@ export const TopRatedSection: React.FC = () => {
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
         <div className={styles.sectionTitleBlock}>
-          <h2><Award size={18} className={styles.rankingFlameIcon} /> Top Rated</h2>
-          <p className={styles.sectionSubtext}>Highest-rated titles (minimum 5 approved reader reviews).</p>
+          <h2><Award size={18} className={styles.rankingFlameIcon} /> Love at First Rating</h2>
+          <p className={styles.sectionSubtext}>Discover reader favourites and highly rated stories.</p>
         </div>
         <button className={styles.viewAll} onClick={() => navigate('/series')}>
           See All <ChevronRight size={14} />
@@ -682,8 +683,8 @@ export const ComingSoonSection: React.FC = () => {
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
         <div className={styles.sectionTitleBlock}>
-          <h2><Calendar size={18} className={styles.sparkleIcon} /> Coming Soon</h2>
-          <p className={styles.sectionSubtext}>Announced upcoming series and standalone releases.</p>
+          <h2><Calendar size={18} className={styles.sparkleIcon} /> Something Worth Waiting For</h2>
+          <p className={styles.sectionSubtext}>Get a first look at the stories coming your way.</p>
         </div>
         <button className={styles.viewAll} onClick={() => navigate('/series')}>
           See All <ChevronRight size={14} />
@@ -848,8 +849,8 @@ const loadHiddenGems = () => homeService.getHiddenGems(10);
 
 export const PopularBlSection: React.FC = () => (
   <SeriesDiscoveryGridSection
-    title="Popular BL"
-    subtext="Top Boys Love, Yaoi, and Gay Romance stories on eroticScan."
+    title="Boys, Love & Everything Between"
+    subtext="From tender romance to intense connections, find your kind of BL."
     emptyText="Tag series books with BL, Yaoi, or Gay Romance to feature them here."
     icon={<Flame size={18} className={styles.rankingFlameIcon} />}
     loader={loadPopularBl}
@@ -858,8 +859,8 @@ export const PopularBlSection: React.FC = () => (
 
 export const SlowBurnSection: React.FC = () => (
   <SeriesDiscoveryGridSection
-    title="Slow Burn Romance"
-    subtext="Emotional, tension-filled stories worth savoring."
+    title="The Art of Falling Slowly"
+    subtext="Lingering glances, undeniable chemistry and love worth waiting for."
     emptyText="Tag stories with Slowburn or Romance to appear here."
     icon={<Sparkles size={18} className={styles.sparkleIcon} />}
     loader={loadSlowBurn}
@@ -868,8 +869,8 @@ export const SlowBurnSection: React.FC = () => (
 
 export const MostBookmarkedSection: React.FC = () => (
   <SeriesDiscoveryGridSection
-    title="Most Bookmarked"
-    subtext="Stories readers are saving to their personal libraries."
+    title="Saved in Your Heart"
+    subtext="The couples, characters and stories readers can't stop loving."
     emptyText="No bookmarked series yet — bookmark your favorites to rank them here."
     icon={<BookOpen size={18} className={styles.sectionIcon} />}
     loader={loadMostBookmarked}
@@ -878,10 +879,185 @@ export const MostBookmarkedSection: React.FC = () => (
 
 export const HiddenGemsSection: React.FC = () => (
   <SeriesDiscoveryGridSection
-    title="Hidden Gems"
-    subtext="Fresh and underrated releases waiting to be discovered."
+    title="Hidden Gems, Unforgettable Stories"
+    subtext="Not every masterpiece is famous. Find something unexpected."
     emptyText="No hidden gems available yet."
     icon={<Award size={18} className={styles.sparkleIcon} />}
     loader={loadHiddenGems}
   />
 );
+
+export const GenreDiscoverySection: React.FC = () => {
+  const navigate = useNavigate();
+  const [genres, setGenres] = useState<DiscoveryCategoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    catalogService
+      .getDiscoveryCategories()
+      .then((res) => {
+        if (active) setGenres(res.genres);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSelectGenre = (genre: DiscoveryCategoryItem) => {
+    void homeService.recordDiscoveryEvent({
+      eventType: 'GENRE_SELECT',
+      targetType: 'GENRE',
+      targetId: genre.id,
+      queryText: genre.name,
+    });
+    navigate(`/browse?genres=${encodeURIComponent(genre.slug || genre.name)}`);
+  };
+
+  if (!loading && genres.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className={styles.section} aria-label="Genre discovery">
+      <div className={styles.sectionHeader}>
+        <div className={styles.sectionTitleBlock}>
+          <h2><Sparkles size={18} className={styles.sparkleIcon} /> Find Your Kind of Love</h2>
+          <p className={styles.sectionSubtext}>Every story has a different feeling. What are you in the mood for?</p>
+        </div>
+        <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+          See All <ChevronRight size={14} />
+        </button>
+      </div>
+
+      {loading ? (
+        <div className={styles.discoveryChipsGrid}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="skeleton-pulse" style={{ height: 38, width: 110, borderRadius: 10 }} />
+          ))}
+        </div>
+      ) : (
+        <div className={styles.discoveryChipsGrid}>
+          {genres.map((genre) => (
+            <button
+              key={genre.id}
+              type="button"
+              className={styles.discoveryChip}
+              onClick={() => handleSelectGenre(genre)}
+              title={genre.description || `Browse ${genre.name}`}
+            >
+              <span>{genre.name}</span>
+              <ChevronRight size={13} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export const TropeMoodDiscoverySection: React.FC = () => {
+  const navigate = useNavigate();
+  const [tropes, setTropes] = useState<DiscoveryCategoryItem[]>([]);
+  const [moods, setMoods] = useState<DiscoveryCategoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    catalogService
+      .getDiscoveryCategories()
+      .then((res) => {
+        if (!active) return;
+        setTropes(res.tropes);
+        setMoods(res.moods);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSelectTag = (tag: DiscoveryCategoryItem) => {
+    const paramKey = tag.type === 'MOOD' ? 'moods' : 'tropes';
+    void homeService.recordDiscoveryEvent({
+      eventType: tag.type === 'MOOD' ? 'MOOD_SELECT' : 'TROPE_SELECT',
+      targetType: tag.type,
+      targetId: tag.id,
+      queryText: tag.name,
+    });
+    navigate(`/browse?${paramKey}=${encodeURIComponent(tag.slug || tag.name)}`);
+  };
+
+  if (!loading && tropes.length === 0 && moods.length === 0) {
+    return null;
+  }
+
+  return (
+    <section className={styles.section} aria-label="Story tropes and reading moods">
+      <div className={styles.sectionHeader}>
+        <div className={styles.sectionTitleBlock}>
+          <h2><Flame size={18} className={styles.rankingFlameIcon} /> Tropes &amp; Reading Moods</h2>
+          <p className={styles.sectionSubtext}>Explore relationship dynamics, tension and the mood you&apos;re craving.</p>
+        </div>
+        <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+          Explore Tags <ChevronRight size={14} />
+        </button>
+      </div>
+
+      {loading ? (
+        <div className={styles.discoveryChipsGrid}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="skeleton-pulse" style={{ height: 34, width: 96, borderRadius: 8 }} />
+          ))}
+        </div>
+      ) : (
+        <div className={styles.tropeMoodGroups}>
+          {tropes.length > 0 && (
+            <div className={styles.tropeMoodGroup}>
+              <h3 className={styles.tropeMoodLabel}>STORY TROPES</h3>
+              <div className={styles.discoveryChipsGrid}>
+                {tropes.map((tag) => (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    className={styles.discoveryChip}
+                    onClick={() => handleSelectTag(tag)}
+                    title={tag.description || `Browse ${tag.name}`}
+                  >
+                    <span>{tag.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {moods.length > 0 && (
+            <div className={styles.tropeMoodGroup}>
+              <h3 className={styles.tropeMoodLabel}>READING MOODS</h3>
+              <div className={styles.discoveryChipsGrid}>
+                {moods.map((tag) => (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    className={`${styles.discoveryChip} ${styles.moodChip}`}
+                    onClick={() => handleSelectTag(tag)}
+                    title={tag.description || `Browse ${tag.name}`}
+                  >
+                    <span>{tag.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};

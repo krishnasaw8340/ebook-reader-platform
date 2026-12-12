@@ -25,14 +25,14 @@ const FAQS: FAQ[] = [
   },
   {
     question: "How do I toggle between continuous Vertical Scroll (Webtoon) and Single Page mode?",
-    answer: "While reading any chapter in the KuroYomi Reader, click or tap the screen to bring up the reading navigation overlay. In the settings drawer, choose between 'Vertical Webtoon', 'Single Page', and 'Double Page Spread'."
+    answer: "While reading any chapter in the eroticScan Reader, click or tap the screen to bring up the reading navigation overlay. In the settings drawer, choose between 'Vertical Webtoon', 'Single Page', and 'Double Page Spread'."
   },
   {
     question: "How do coin purchases work?",
-    answer: "Create an order in your wallet, enter its one-time code in the KuroYomi Discord payment channel, then complete PayPal checkout. Coins are added after payment is verified. PayPal Sandbox is for testing; live payments may charge real money."
+    answer: "Create an order in your wallet, enter its one-time code in the eroticScan Discord payment channel, then complete PayPal checkout. Coins are added after payment is verified. PayPal Sandbox is for testing; live payments may charge real money."
   },
   {
-    question: "How can I publish my own manga or webtoon series on KuroYomi?",
+    question: "How can I publish my own manga or webtoon series on eroticScan?",
     answer: "If you have an ADMIN or Creator account, simply navigate to Creator Studio (/admin) where you can use the Book Wizard, manage Volumes, and upload page assets directly."
   }
 ];
@@ -83,7 +83,7 @@ export const ContactSupport: React.FC = () => {
         <header className={styles.header}>
           <div className={styles.badgeRow}>
             <span className={styles.badge}>
-              <Headphones size={12} /> KuroYomi Help Desk
+              <Headphones size={12} /> eroticScan Help Desk
             </span>
             <span className={styles.metaText}>
               <Clock size={12} style={{ display: 'inline', marginRight: 4, color: 'var(--color-status-success)' }} />
@@ -104,7 +104,7 @@ export const ContactSupport: React.FC = () => {
               Submit a Support Request
             </h2>
             <p className={styles.paragraph} style={{ marginBottom: '24px' }}>
-              Fill out the details below and a KuroYomi representative will review your inquiry.
+              Fill out the details below and an eroticScan representative will review your inquiry.
             </p>
 
             {ticketId ? (
@@ -152,7 +152,7 @@ export const ContactSupport: React.FC = () => {
                     <input
                       type="email"
                       required
-                      placeholder="e.g. reader@kuroyomi.com"
+                      placeholder="e.g. reader@eroticscan.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={styles.inputField}
@@ -240,7 +240,7 @@ export const ContactSupport: React.FC = () => {
                 <div className={styles.channelDetail}>
                   <h5>Helpdesk Email</h5>
                   <p>Inquiries regarding reader accounts & technical issues.</p>
-                  <a href="mailto:support@kuroyomi.com">support@kuroyomi.com</a>
+                  <a href="mailto:support@eroticscan.com">support@eroticscan.com</a>
                 </div>
               </div>
 
@@ -251,7 +251,7 @@ export const ContactSupport: React.FC = () => {
                 <div className={styles.channelDetail}>
                   <h5>Creator Partnerships</h5>
                   <p>For independent mangaka, publishers, and studio licensing.</p>
-                  <a href="mailto:creators@kuroyomi.com">creators@kuroyomi.com</a>
+                  <a href="mailto:creators@eroticscan.com">creators@eroticscan.com</a>
                 </div>
               </div>
 
@@ -262,7 +262,7 @@ export const ContactSupport: React.FC = () => {
                 <div className={styles.channelDetail}>
                   <h5>Discord Community</h5>
                   <p>Connect with other readers and get real-time status alerts.</p>
-                  <a href="https://discord.gg" target="_blank" rel="noreferrer">discord.gg/kuroyomi</a>
+                  <a href="https://discord.gg" target="_blank" rel="noreferrer">discord.gg/eroticscan</a>
                 </div>
               </div>
             </div>
