@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Home, Compass, Bookmark, Coins, User } from 'lucide-react';
+import { Home, Layers, Compass, Bookmark, Coins, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import styles from './Layout.module.css';
 
@@ -10,6 +10,7 @@ export const BottomNavigation: React.FC = () => {
 
   const navItems = [
     { label: 'Home', path: '/', icon: Home },
+    { label: 'Series', path: '/series', icon: Layers },
     { label: 'Browse', path: '/browse', icon: Compass },
     { label: 'Library', path: '/library', icon: Bookmark },
     { label: 'Wallet', path: '/wallet', icon: Coins },

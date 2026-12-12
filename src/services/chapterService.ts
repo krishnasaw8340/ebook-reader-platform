@@ -304,7 +304,7 @@ export const chapterService = {
             {
                 pages: pages.map((page) => ({
                     ...page,
-                    contentType: 'image/webp',
+                    contentType: /\.png$/i.test(page.fileName) ? 'image/png' : 'image/webp',
                 })),
             }
         );
@@ -341,7 +341,8 @@ export const chapterService = {
         await new Promise<void>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open('PUT', uploadUrl, true);
-            xhr.setRequestHeader('Content-Type', 'image/webp');
+            // Must match the Content-Type the backend signed (image/png or image/webp).
+            xhr.setRequestHeader('Content-Type', /\.png$/i.test(file.name) ? 'image/png' : 'image/webp');
             xhr.upload.onprogress = (event) => {
                 if (event.lengthComputable && event.total > 0) {
                     onProgress?.({

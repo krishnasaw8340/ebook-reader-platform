@@ -3,7 +3,6 @@ import { api } from './api';
 export interface UpdateUserProfilePayload {
     fullName?: string;
     username?: string;
-    avatarUrl?: string;
 }
 
 export interface ChangePasswordPayload {
@@ -40,6 +39,23 @@ export const userService = {
      */
     updateProfile: async (payload: UpdateUserProfilePayload): Promise<UserProfileResponse> => {
         const response = await api.patch<UserProfileResponse>('/users/me', payload);
+        return response.data;
+    },
+
+    /**
+     * POST /users/me/avatar (multipart). The backend validates the image and stores it in R2;
+     * the returned profile carries the stable CDN avatarUrl.
+     */
+    uploadAvatar: async (file: File): Promise<UserProfileResponse> => {
+        const form = new FormData();
+        form.append('file', file);
+        const response = await api.post<UserProfileResponse>('/users/me/avatar', form);
+        return response.data;
+    },
+
+    /** DELETE /users/me/avatar */
+    removeAvatar: async (): Promise<UserProfileResponse> => {
+        const response = await api.delete<UserProfileResponse>('/users/me/avatar');
         return response.data;
     },
 

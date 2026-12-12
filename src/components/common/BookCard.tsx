@@ -63,7 +63,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   return (
     <div 
       className={`${styles.card} ${compact ? styles.compact : ''}`}
-      onClick={() => navigate(`/book/${series.id}`)}
+      onClick={() => navigate(`/series/${series.slug || series.id}`)}
     >
       {/* Cover Container */}
       <div className={styles.coverWrapper}>

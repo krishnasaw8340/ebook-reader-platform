@@ -4,7 +4,6 @@ import {
     Plus,
     Edit2,
     Trash2,
-    RefreshCw,
     ExternalLink,
     Image as ImageIcon
 } from 'lucide-react';
@@ -44,6 +43,7 @@ export const AdminSeries: React.FC = () => {
     const [formSlug, setFormSlug] = useState('');
     const [formDesc, setFormDesc] = useState('');
     const [formCover, setFormCover] = useState('');
+    const [pendingCoverFile, setPendingCoverFile] = useState<File | null>(null);
     const [formStatus, setFormStatus] = useState<SeriesStatus>('ONGOING');
 
     // Delete dialog
@@ -77,6 +77,7 @@ export const AdminSeries: React.FC = () => {
         setFormSlug('');
         setFormDesc('');
         setFormCover('');
+        setPendingCoverFile(null);
         setFormStatus('DRAFT');
         setModalOpen(true);
     };
@@ -89,6 +90,7 @@ export const AdminSeries: React.FC = () => {
         setFormSlug(series.slug || generateSlug(series.title || ''));
         setFormDesc(series.description || '');
         setFormCover(series.cover_image || matchedBook?.coverUrl || matchedBook?.cover_image || '');
+        setPendingCoverFile(null);
         setFormStatus(series.status || 'ONGOING');
         setModalOpen(true);
     };
@@ -117,18 +119,22 @@ export const AdminSeries: React.FC = () => {
                     name: formTitle.trim(),
                     slug: formSlug.trim() || generateSlug(formTitle),
                     description: formDesc.trim() || undefined,
-                    cover_image: formCover || undefined,
                     status: formStatus
                 });
+                if (pendingCoverFile) {
+                    await adminSeriesService.uploadCoverFile(editingSeries.id, pendingCoverFile);
+                }
                 setSuccessMessage(`Series "${formTitle}" updated successfully.`);
             } else {
-                await adminSeriesService.create({
+                const created = await adminSeriesService.create({
                     name: formTitle.trim(),
                     slug: formSlug.trim() || generateSlug(formTitle),
                     description: formDesc.trim() || undefined,
-                    cover_image: formCover || undefined,
                     status: formStatus
                 });
+                if (pendingCoverFile) {
+                    await adminSeriesService.uploadCoverFile(created.id, pendingCoverFile);
+                }
                 setSuccessMessage(`Series "${formTitle}" created successfully.`);
             }
             setModalOpen(false);
@@ -139,13 +145,19 @@ export const AdminSeries: React.FC = () => {
         }
     };
 
-    const handleToggleStatus = async (seriesId: string) => {
+    const handleStatusChange = async (series: BookSeries, nextStatus: SeriesStatus) => {
+        if (nextStatus === series.status) return;
+        if (nextStatus === 'ARCHIVED' && !window.confirm(`Archive "${series.title}"? It will be hidden from public listings.`)) {
+            return;
+        }
+        setErrorMessage(null);
+        setSuccessMessage(null);
         try {
-            const updated = await adminSeriesService.toggleStatus(seriesId);
-            setSuccessMessage(`Series status updated to ${updated.status}.`);
+            const updated = await adminSeriesService.updateStatus(series.id, nextStatus);
+            setSuccessMessage(`"${series.title}" status updated to ${updated.status}.`);
             loadSeries();
         } catch (err: any) {
-            const msg = err.response?.data?.message || err.message || 'Failed to toggle status.';
+            const msg = err.response?.data?.message || err.message || 'Failed to update series status.';
             setErrorMessage(Array.isArray(msg) ? msg.join(', ') : msg);
         }
     };
@@ -210,6 +222,7 @@ export const AdminSeries: React.FC = () => {
                                 <tr>
                                     <th>Cover</th>
                                     <th>Series Title</th>
+                                    <th>Books / Chapters</th>
                                     <th>Status</th>
                                     <th>Created Date</th>
                                     <th style={{ textAlign: 'right' }}>Actions</th>
@@ -256,7 +269,33 @@ export const AdminSeries: React.FC = () => {
                                                 </div>
                                             </td>
                                             <td>
-                                                <StatusBadge status={s.status} />
+                                                <div style={{ fontSize: '12px', fontWeight: 600 }}>
+                                                    {s.bookCount ?? 0} {(s.bookCount ?? 0) === 1 ? 'Book' : 'Books'} · {s.chapterCount ?? 0} Ch
+                                                </div>
+                                                {(s.bookCount ?? 0) === 0 && (
+                                                    <span style={{ display: 'inline-block', marginTop: '3px', fontSize: '10px', padding: '1px 6px', borderRadius: '999px', background: 'rgba(245,158,11,0.15)', color: '#fbbf24' }}>
+                                                        No books
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                                                    <StatusBadge status={s.status} />
+                                                    <select
+                                                        aria-label={`Change status for ${s.title}`}
+                                                        className={styles.formSelect}
+                                                        style={{ fontSize: '11px', padding: '3px 6px', minWidth: '130px' }}
+                                                        value={s.status}
+                                                        onChange={(e) => void handleStatusChange(s, e.target.value as SeriesStatus)}
+                                                    >
+                                                        <option value="DRAFT">DRAFT</option>
+                                                        <option value="COMING_SOON">COMING_SOON</option>
+                                                        <option value="ONGOING">ONGOING</option>
+                                                        <option value="ON_HOLD">ON_HOLD</option>
+                                                        <option value="COMPLETED">COMPLETED</option>
+                                                        <option value="ARCHIVED">ARCHIVED</option>
+                                                    </select>
+                                                </div>
                                             </td>
                                             <td style={{ fontSize: '12px' }}>
                                                 {new Date(s.created_at).toLocaleDateString()}
@@ -283,13 +322,6 @@ export const AdminSeries: React.FC = () => {
                                                     </button>
                                                 <button
                                                     className={styles.btnIcon}
-                                                    title="Toggle Status"
-                                                    onClick={() => handleToggleStatus(s.id)}
-                                                >
-                                                    <RefreshCw size={14} />
-                                                </button>
-                                                <button
-                                                    className={styles.btnIcon}
                                                     title="Edit Series"
                                                     onClick={() => openEditModal(s)}
                                                 >
@@ -297,8 +329,8 @@ export const AdminSeries: React.FC = () => {
                                                 </button>
                                                 <button
                                                     className={styles.btnIcon}
-                                                    title="View in Reader"
-                                                    onClick={() => navigate(`/book/${s.id}`)}
+                                                    title="View Public Series Page"
+                                                    onClick={() => navigate(`/series/${s.slug || s.id}`)}
                                                 >
                                                     <ExternalLink size={14} />
                                                 </button>
@@ -371,12 +403,12 @@ export const AdminSeries: React.FC = () => {
                             value={formStatus}
                             onChange={(e) => setFormStatus(e.target.value as any)}
                         >
-                            <option value="DRAFT">DRAFT</option>
-                            <option value="ONGOING">ONGOING</option>
-                            <option value="COMPLETED">COMPLETED</option>
-                            <option value="HIATUS">HIATUS</option>
-                            <option value="PUBLISHED">PUBLISHED</option>
-                            <option value="ARCHIVED">ARCHIVED</option>
+                            <option value="DRAFT">DRAFT — Admin only</option>
+                            <option value="COMING_SOON">COMING_SOON — Public announcement (0 books allowed)</option>
+                            <option value="ONGOING">ONGOING — Active release (requires published book)</option>
+                            <option value="ON_HOLD">ON_HOLD — Temporarily paused</option>
+                            <option value="COMPLETED">COMPLETED — Finished</option>
+                            <option value="ARCHIVED">ARCHIVED — Hidden from catalog</option>
                         </select>
                     </div>
 
@@ -391,7 +423,17 @@ export const AdminSeries: React.FC = () => {
                         />
                     </div>
 
-                    {editingSeries && primaryBookForEditing ? (
+                    <FileUploadDropzone
+                        label="Series Cover Image (Uploaded to R2)"
+                        accept="image/jpeg,image/png,image/webp"
+                        currentUrl={formCover}
+                        onFileSelected={(url, file) => {
+                            setFormCover(url);
+                            setPendingCoverFile(file);
+                        }}
+                    />
+
+                    {editingSeries && primaryBookForEditing && (
                         <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid var(--glass-border)' }}>
                             <BookCoverUploader
                                 bookId={primaryBookForEditing.id}
@@ -399,7 +441,7 @@ export const AdminSeries: React.FC = () => {
                                 fileName={primaryBookForEditing.coverFileName}
                                 fileSize={primaryBookForEditing.coverFileSize}
                                 onUploaded={(updatedBook) => {
-                                    setSuccessMessage('Cover image uploaded and updated successfully.');
+                                    setSuccessMessage('Book cover image uploaded and updated successfully.');
                                     setFormCover(updatedBook.coverUrl || updatedBook.cover_image || '');
                                     loadSeries();
                                 }}
@@ -407,12 +449,6 @@ export const AdminSeries: React.FC = () => {
                                 onSuccess={(msg) => setSuccessMessage(msg)}
                             />
                         </div>
-                    ) : (
-                        <FileUploadDropzone
-                            label="Series Main Banner / Poster"
-                            currentUrl={formCover}
-                            onFileSelected={(url) => setFormCover(url)}
-                        />
                     )}
                 </form>
             </Modal>

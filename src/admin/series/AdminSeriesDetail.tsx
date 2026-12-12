@@ -104,7 +104,7 @@ export const AdminSeriesDetail: React.FC = () => {
                         <button className={uiStyles.btnSecondary} onClick={() => navigate('/admin/series')}>
                             <ArrowLeft size={16} /> All Series
                         </button>
-                        <button className={uiStyles.btnSecondary} onClick={() => navigate(`/book/${series.id}`)}>
+                        <button className={uiStyles.btnSecondary} onClick={() => navigate(`/series/${series.slug || series.id}`)}>
                             <ExternalLink size={14} /> Reader Storefront
                         </button>
                         <button className={uiStyles.btnPrimary} onClick={() => navigate('/admin/books/new')}>

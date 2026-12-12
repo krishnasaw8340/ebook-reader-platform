@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '../../contexts/UserContext';
+import { useAuthStore } from '../../store/auth.store';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { chapterService } from '../../services/chapterService';
 import styles from './Reader.module.css';
@@ -22,6 +23,7 @@ import styles from './Reader.module.css';
 export const Reader: React.FC = () => {
   const { bookId, chapterId } = useParams<{ bookId: string; chapterId: string }>();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuthStore();
   const { 
     books, 
     bookSeries, 
@@ -66,6 +68,7 @@ export const Reader: React.FC = () => {
 
   const [chapterPages, setChapterPages] = useState<Array<{ pageNumber: number; imageUrl: string; width?: number; height?: number }>>([]);
   const [pagesLoadError, setPagesLoadError] = useState(false);
+  const [authFailureStatus, setAuthFailureStatus] = useState<401 | 403 | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +76,7 @@ export const Reader: React.FC = () => {
     let refreshTimer: number | undefined;
     setChapterPages([]);
     setPagesLoadError(false);
+    setAuthFailureStatus(null);
     if (!chapter || isLocked || chapterPageCount === 0) {
       return () => { cancelled = true; };
     }
@@ -90,11 +94,15 @@ export const Reader: React.FC = () => {
           const refreshInSeconds = Math.max((access.expiresIn ?? 600) - 60, 60);
           refreshTimer = window.setTimeout(() => void loadPages(), refreshInSeconds * 1000);
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('[Reader] Failed to load chapter pages:', error);
         if (!cancelled) {
+          const status = error?.response?.status;
+          if (status === 401 || status === 403) {
+            setAuthFailureStatus(status);
+          }
           setPagesLoadError(true);
-          if (hasLoadedPages) {
+          if (hasLoadedPages && status !== 401 && status !== 403) {
             refreshTimer = window.setTimeout(() => void loadPages(), 30_000);
           }
         }
@@ -150,7 +158,7 @@ export const Reader: React.FC = () => {
     saveProgress(book.id, chapter.id, progressPercent, pageNum, 0);
   }, [pageNum, chapterPages.length, book?.id, chapter?.id, isLocked]);
 
-  if (!book || !chapter || !series) {
+  if (!book || !chapter) {
     return (
       <div className={styles.notFound}>
         <h3>Chapter or Book Not Found</h3>
@@ -160,6 +168,10 @@ export const Reader: React.FC = () => {
   }
 
   const handleUnlock = async () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
     const outcome = await unlockChapter(chapter.id);
     if (outcome === 'unlocked') {
       setCoinFloat(true);
@@ -225,15 +237,18 @@ export const Reader: React.FC = () => {
             <div className={styles.headerLeft}>
               <button 
                 className={styles.backBtn}
-                onClick={() => navigate(`/book/${series.id}`)}
-                title="Back to Series Overview"
+                onClick={() => navigate(series ? `/series/${series.slug || series.id}` : `/book/${book.slug || book.id}`)}
+                title={series ? 'Back to Series Overview' : 'Back to Book Details'}
               >
                 <ArrowLeft size={20} />
               </button>
 
               <div className={styles.titleStack}>
-                <div className={styles.seriesBreadcrumb} onClick={() => navigate(`/book/${series.id}`)}>
-                  {series.title}
+                <div
+                  className={styles.seriesBreadcrumb}
+                  onClick={() => navigate(series ? `/series/${series.slug || series.id}` : `/book/${book.slug || book.id}`)}
+                >
+                  {series ? series.title : book.title}
                 </div>
                 <h2 className={styles.chapterTitle}>
                   Ch. {chapter.chapter_no ?? chapter.chapterNumber}: {chapter.title}
@@ -255,7 +270,7 @@ export const Reader: React.FC = () => {
               {/* Bookmark Toggle */}
               <button 
                 className={`${styles.hudBtn} ${isSeriesBookmarked ? styles.activeBookmark : ''}`}
-                onClick={() => toggleBookmark(series.id)}
+                onClick={() => toggleBookmark(series ? series.id : book.id)}
                 title={isSeriesBookmarked ? 'Bookmarked' : 'Bookmark Series'}
               >
                 <Bookmark size={17} fill={isSeriesBookmarked ? 'currentColor' : 'none'} />
@@ -293,8 +308,8 @@ export const Reader: React.FC = () => {
         ref={workspaceRef}
         onClick={() => setShowHUD(!showHUD)}
       >
-        {isLocked ? (
-          // Unlock card screen
+        {isLocked || authFailureStatus === 401 || authFailureStatus === 403 ? (
+          // Unlock / Login card screen
           <div className={styles.lockScreen} onClick={(e) => e.stopPropagation()}>
             <motion.div 
               className={styles.lockCard}
@@ -302,15 +317,22 @@ export const Reader: React.FC = () => {
               animate={{ scale: 1, opacity: 1 }}
             >
               <div className={styles.lockIcon}><Lock size={36} /></div>
-              <h3>Unlock Premium Chapter</h3>
+              <h3>{authFailureStatus === 401 || !isAuthenticated ? 'Sign In Required' : 'Unlock Premium Content'}</h3>
               <p>
-                Chapter {chapter.chapter_no ?? chapter.chapterNumber} requires <strong>{chapter.coinCost ?? chapter.coin_cost} Coins</strong> to unlock.
-                You will have permanent access to all pages of this chapter.
+                {authFailureStatus === 401 || !isAuthenticated
+                  ? 'Please sign in to read this paid book or chapter.'
+                  : `Chapter ${chapter.chapter_no ?? chapter.chapterNumber} requires ${chapter.coinCost ?? chapter.coin_cost} Coins (or parent book purchase) to unlock.`}
               </p>
               
-              <button className={styles.btnUnlock} onClick={handleUnlock}>
-                Unlock Chapter ({chapter.coinCost ?? chapter.coin_cost} Coins)
-              </button>
+              {authFailureStatus === 401 || !isAuthenticated ? (
+                <button className={styles.btnUnlock} onClick={() => navigate('/login')}>
+                  Sign In to Continue
+                </button>
+              ) : (
+                <button className={styles.btnUnlock} onClick={handleUnlock}>
+                  Unlock Chapter ({chapter.coinCost ?? chapter.coin_cost} Coins)
+                </button>
+              )}
               
               <div className={styles.lockWallet}>
                 Your wallet balance: <span className={styles.lockWalletVal}><Coins size={12} /> {wallet?.balance || 0} Coins</span>
@@ -447,7 +469,7 @@ export const Reader: React.FC = () => {
               <div className={styles.drawerHeader}>
                 <div>
                   <h3>Chapter List</h3>
-                  <p>{series.title} ({bookChapters.length} Total)</p>
+                  <p>{series ? series.title : book.title} ({bookChapters.length} Total)</p>
                 </div>
                 <button className={styles.drawerCloseBtn} onClick={() => setShowChapterDrawer(false)}>
                   <X size={18} />

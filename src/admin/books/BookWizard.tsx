@@ -530,22 +530,10 @@ export const BookWizard: React.FC = () => {
         setErrorMessage(null);
 
         try {
-            let finalSeriesId = selectedSeriesId;
+            const finalSeriesId = creationMode === 'FRANCHISE' ? selectedSeriesId || null : null;
 
-            // Step 1: Create Series automatically if Option A (Standalone)
-            if (creationMode === 'STANDALONE') {
-                setSubmitProgressStep(1);
-                setSubmitStatusText('Creating manga franchise series...');
-                const createdSeries = await adminSeriesService.create({
-                    name: bookTitle,
-                    description: description || undefined,
-                    status: 'ONGOING'
-                });
-                finalSeriesId = createdSeries.id;
-            }
-
-            // Step 2: Create Book Record (Books are always free; restrictions are in chapters)
-            setSubmitProgressStep(2);
+            // Step 1: Create Book Record (Standalone books have seriesId = null; no fake series created)
+            setSubmitProgressStep(1);
             setSubmitStatusText('Registering manga book release...');
             const newBook = await adminBookService.create({
                 series_id: finalSeriesId,

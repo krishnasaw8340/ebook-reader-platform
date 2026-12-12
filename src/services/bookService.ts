@@ -192,7 +192,7 @@ export const bookService = {
                     page: query.page || 1,
                     limit: query.limit || 50,
                     sortBy: query.sortBy || 'createdAt',
-                    sortOrder: query.sortOrder || 'DESC',
+                    sortOrder: (query.sortOrder || 'DESC').toUpperCase(),
                 },
             });
 
@@ -233,7 +233,7 @@ export const bookService = {
                     page: query.page || 1,
                     limit: query.limit || 20,
                     sortBy: query.sortBy || 'createdAt',
-                    sortOrder: query.sortOrder || 'DESC',
+                    sortOrder: (query.sortOrder || 'DESC').toUpperCase(),
                 },
             });
 
@@ -284,7 +284,8 @@ export const bookService = {
      * Creates a new catalog book
      */
     create: async (data: CreateBookPayload | any): Promise<Book> => {
-        const seriesId = data.seriesId || data.series_id;
+        const rawSeriesId = data.seriesId !== undefined ? data.seriesId : data.series_id;
+        const seriesId = isUUID(rawSeriesId) ? rawSeriesId : null;
         const rawVolId = data.volumeId !== undefined ? data.volumeId : data.volume_id;
         const volumeId = isUUID(rawVolId) ? rawVolId : undefined;
         const title = data.title ? data.title.trim() : '';
@@ -468,8 +469,8 @@ export const bookService = {
     /**
      * POST /books/:bookId/cover/complete (ADMIN)
      */
-    completeCoverUpload: async (bookId: string, fileName: string): Promise<Book> => {
-        const res = await api.post<any>(`/books/${encodeURIComponent(bookId)}/cover/complete`, { fileName });
+    completeCoverUpload: async (bookId: string, fileName: string, objectKey: string): Promise<Book> => {
+        const res = await api.post<any>(`/books/${encodeURIComponent(bookId)}/cover/complete`, { fileName, objectKey });
         return mapBookFromApi(res.data);
     },
 

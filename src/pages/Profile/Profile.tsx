@@ -21,6 +21,8 @@ import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import adminStyles from '../../admin/components/AdminUI.module.css';
 import styles from './Profile.module.css';
 
+const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='%236366f1' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
+
 export const Profile: React.FC = () => {
     const navigate = useNavigate();
     const { currentUser, wallet, coinTransactions, readingProgress } = useUser();
@@ -31,13 +33,15 @@ export const Profile: React.FC = () => {
     const displayEmail = user?.email || currentUser?.email || 'guest@kuroyomi.com';
     const displayUsername = user?.username || user?.fullName || currentUser?.username || currentUser?.full_name || user?.email?.split('@')[0] || 'KuroYomi User';
     const displayRoles = user?.roles?.join(', ') || 'USER';
-    const avatarUrl = user?.avatarUrl || currentUser?.avatar_url || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='%236366f1' viewBox='0 0 24 24'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
+    const avatarUrl = user?.avatarUrl || currentUser?.avatar_url || DEFAULT_AVATAR;
 
     // Profile Edit State
     const [isEditModalOpen, setIsEditModalOpen] = useState(false);
     const [editFullName, setEditFullName] = useState('');
     const [editUsername, setEditUsername] = useState('');
-    const [editAvatarUrl, setEditAvatarUrl] = useState('');
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
+    const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const [avatarFailed, setAvatarFailed] = useState(false);
     const [editLoading, setEditLoading] = useState(false);
     const [editError, setEditError] = useState<string | null>(null);
     const [editSuccess, setEditSuccess] = useState<string | null>(null);
@@ -64,7 +68,8 @@ export const Profile: React.FC = () => {
     const handleOpenEditModal = () => {
         setEditFullName(user?.fullName || '');
         setEditUsername(user?.username || '');
-        setEditAvatarUrl(user?.avatarUrl || '');
+        setAvatarFile(null);
+        setAvatarPreview(null);
         setEditError(null);
         setEditSuccess(null);
         setIsEditModalOpen(true);
@@ -77,11 +82,14 @@ export const Profile: React.FC = () => {
         setEditSuccess(null);
 
         try {
-            const updated = await userService.updateProfile({
+            let updated = await userService.updateProfile({
                 fullName: editFullName.trim() || undefined,
                 username: editUsername.trim() || undefined,
-                avatarUrl: editAvatarUrl.trim() || undefined,
             });
+            if (avatarFile) {
+                updated = await userService.uploadAvatar(avatarFile);
+                setAvatarFailed(false);
+            }
 
             // Update Zustand store
             const currentAuthUser = useAuthStore.getState().user;
@@ -168,7 +176,8 @@ export const Profile: React.FC = () => {
                 {/* User Card */}
                 <div className={styles.userCard}>
                     <img
-                        src={avatarUrl}
+                        src={avatarFailed ? DEFAULT_AVATAR : avatarUrl}
+                        onError={() => setAvatarFailed(true)}
                         alt="Avatar"
                         className={styles.avatar}
                     />
@@ -336,13 +345,32 @@ export const Profile: React.FC = () => {
                     </div>
 
                     <div className={adminStyles.formGroup}>
-                        <label className={adminStyles.formLabel}>Avatar Image URL</label>
+                        <label className={adminStyles.formLabel}>Avatar Image (JPEG, PNG or WebP, max 2 MB)</label>
+                        {(avatarPreview || user?.avatarUrl) && (
+                            <img
+                                src={avatarPreview || user?.avatarUrl}
+                                alt="Avatar preview"
+                                style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', marginBottom: 8 }}
+                            />
+                        )}
                         <input
-                            type="url"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
                             className={adminStyles.formInput}
-                            placeholder="https://example.com/avatar.png"
-                            value={editAvatarUrl}
-                            onChange={(e) => setEditAvatarUrl(e.target.value)}
+                            onChange={(e) => {
+                                const file = e.target.files?.[0] ?? null;
+                                if (file && file.size > 2 * 1024 * 1024) {
+                                    setEditError('Avatar must be 2 MB or smaller.');
+                                    e.target.value = '';
+                                    return;
+                                }
+                                setEditError(null);
+                                setAvatarFile(file);
+                                setAvatarPreview((prev) => {
+                                    if (prev) URL.revokeObjectURL(prev);
+                                    return file ? URL.createObjectURL(file) : null;
+                                });
+                            }}
                             disabled={editLoading}
                         />
                     </div>

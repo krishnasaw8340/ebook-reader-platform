@@ -208,7 +208,7 @@
 }
 
 .statIcon {
-  color: var(--color-text-muted);
+  color: #cbd5e1;
 }
 
 .statIconGold {
@@ -217,18 +217,18 @@
 
 .statBold {
   font-weight: 800;
-  color: var(--color-text-primary);
+  color: #f8fafc;
 }
 
 .statMuted {
   font-size: 12px;
-  color: var(--color-text-muted);
+  color: #cbd5e1;
 }
 
 .statDivider {
   width: 1px;
   height: 16px;
-  background-color: var(--color-border);
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
 /* Synopsis */
@@ -236,12 +236,12 @@
   font-size: 14px;
   font-weight: 700;
   margin-bottom: 6px;
-  color: var(--color-text-primary);
+  color: #f8fafc;
 }
 
 .synopsisBlock p {
   font-size: 13px;
-  color: #94a3b8;
+  color: #cbd5e1;
   line-height: 1.65;
 }
 
@@ -284,9 +284,9 @@
 }
 
 .btnBookmark {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-primary);
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #0f172a;
   padding: 11px 20px;
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -299,20 +299,22 @@
 }
 
 .btnBookmark:hover {
-  background-color: var(--color-surface-hover);
-  border-color: var(--color-border-strong);
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border-color: #ffffff;
+  transform: translateY(-1px);
 }
 
 .activeBookmark {
-  background-color: rgba(230, 57, 70, 0.15) !important;
+  background-color: #fff1f2 !important;
   border-color: var(--color-brand-primary) !important;
   color: var(--color-brand-primary) !important;
 }
 
 .btnShare {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #0f172a;
   padding: 11px 18px;
   border-radius: var(--radius-sm);
   font-size: 13px;
@@ -325,8 +327,10 @@
 }
 
 .btnShare:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-surface-hover);
+  color: #0f172a;
+  background-color: #f1f5f9;
+  border-color: #ffffff;
+  transform: translateY(-1px);
 }
 
 /* Volume Selector */

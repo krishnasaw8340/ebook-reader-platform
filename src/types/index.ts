@@ -48,7 +48,7 @@ export interface RefreshToken {
 }
 
 // Schema: catalog
-export type SeriesStatus = 'DRAFT' | 'ONGOING' | 'COMPLETED' | 'HIATUS' | 'PUBLISHED' | 'ARCHIVED';
+export type SeriesStatus = 'DRAFT' | 'COMING_SOON' | 'ONGOING' | 'ON_HOLD' | 'COMPLETED' | 'HIATUS' | 'PUBLISHED' | 'ARCHIVED';
 
 export interface BookSeries {
   id: string; // UUID PK
@@ -58,6 +58,8 @@ export interface BookSeries {
   description: string | null; // Synopsis
   cover_image: string | null; // Cover image URL
   status: SeriesStatus; // Series publication status
+  bookCount?: number;
+  chapterCount?: number;
   created_at: string; // Creation timestamp
   updated_at?: string;
   createdAt?: string;

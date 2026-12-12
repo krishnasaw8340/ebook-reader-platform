@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { Coins, Plus, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Coins, Plus, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
@@ -11,10 +11,24 @@ import styles from './Wallet.module.css';
 
 export const Wallet: React.FC = () => {
   const navigate = useNavigate();
-  const { wallet, coinTransactions, coinPackages } = useUser();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { wallet, coinTransactions, coinPackages, refreshWallet } = useUser();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [checkoutPackageId, setCheckoutPackageId] = useState<string | null>(null);
   const [rechargeOpen, setRechargeOpen] = useState(false);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+
+  // Handle return from Beezora Labs payment checkout
+  useEffect(() => {
+    const paymentStatus = searchParams.get('payment') || searchParams.get('status');
+    if (paymentStatus === 'success') {
+      setSuccessBanner('Payment completed successfully! Your coin balance has been updated.');
+      void refreshWallet();
+      setSearchParams({}, { replace: true });
+    } else if (paymentStatus === 'cancelled') {
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, refreshWallet, setSearchParams]);
 
   const openRecharge = (packageId?: string) => {
     if (!isAuthenticated) {
@@ -35,6 +49,26 @@ export const Wallet: React.FC = () => {
     <div className={styles.wallet}>
       <div className="main-container">
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Coins & Wallet' }]} />
+
+        {successBanner && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              padding: '1rem 1.25rem',
+              backgroundColor: 'rgba(34, 197, 94, 0.15)',
+              border: '1px solid rgba(34, 197, 94, 0.4)',
+              borderRadius: '10px',
+              color: '#4ade80',
+              marginBottom: '1.5rem',
+              fontSize: '0.95rem',
+            }}
+          >
+            <CheckCircle2 size={20} />
+            <span>{successBanner}</span>
+          </div>
+        )}
 
         {/* Balance Box */}
         <div className={styles.balanceBox}>

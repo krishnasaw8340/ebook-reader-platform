@@ -52,7 +52,7 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
     setSearchResults([]);
     setShowSearchDropdown(false);
     setMobileSearchOpen(false);
-    navigate(`/book/${seriesId}`);
+    navigate(`/series/${seriesId}`);
   };
 
   const popularSeries = bookSeries.slice(0, 3);
@@ -169,6 +169,7 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
             <nav className={styles.desktopNav}>
               <ul>
                 <li className={isActive('/') ? styles.activeLink : ''} onClick={() => navigate('/')}>Home</li>
+                <li className={location.pathname.startsWith('/series') ? styles.activeLink : ''} onClick={() => navigate('/series')}>Series</li>
                 <li className={isActive('/browse') ? styles.activeLink : ''} onClick={() => navigate('/browse')}>Browse</li>
                 <li className={isActive('/library') ? styles.activeLink : ''} onClick={() => navigate('/library')}>Library</li>
               </ul>

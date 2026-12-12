@@ -32,7 +32,6 @@ import {
     SuccessBanner,
     ErrorBanner
 } from '../components/AdminUI';
-import { AddBookChoiceModal } from './AddBookChoiceModal';
 import styles from '../components/AdminUI.module.css';
 
 export const AdminBooks: React.FC = () => {
@@ -49,8 +48,8 @@ export const AdminBooks: React.FC = () => {
     const [volumeFilter, setVolumeFilter] = useState('');
     const [languageFilter, setLanguageFilter] = useState('');
     const [pricingFilter, setPricingFilter] = useState('');
-    const [sortBy, setSortBy] = useState<'updated_at' | 'title' | 'chapter_count'>('updated_at');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+    const [sortBy, setSortBy] = useState<'updatedAt' | 'title' | 'totalChapters'>('updatedAt');
+    const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -59,9 +58,6 @@ export const AdminBooks: React.FC = () => {
     // Feedback states
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-    // Add Book choice modal
-    const [choiceModalOpen, setChoiceModalOpen] = useState(false);
 
     // Delete / Archive confirmation
     const [confirmAction, setConfirmAction] = useState<{
@@ -175,7 +171,7 @@ export const AdminBooks: React.FC = () => {
                 actions={
                     <button
                         className={styles.btnPrimary}
-                        onClick={() => setChoiceModalOpen(true)}
+                        onClick={() => navigate('/admin/books/new')}
                     >
                         <Plus size={16} /> Add Book
                     </button>
@@ -294,9 +290,9 @@ export const AdminBooks: React.FC = () => {
                             setSortOrder(order as any);
                         }}
                     >
-                        <option value="updated_at:desc">Recently Updated</option>
-                        <option value="title:asc">Title (A-Z)</option>
-                        <option value="chapter_count:desc">Most Chapters</option>
+                        <option value="updatedAt:DESC">Recently Updated</option>
+                        <option value="title:ASC">Title (A-Z)</option>
+                        <option value="totalChapters:DESC">Most Chapters</option>
                     </select>
                 </div>
             </div>
@@ -310,7 +306,7 @@ export const AdminBooks: React.FC = () => {
                         title="No books found"
                         description={searchQuery || statusFilter || seriesFilter ? 'No books match the filter criteria.' : 'Create your first manga book using our manual wizard or package uploader.'}
                         action={
-                            <button className={styles.btnPrimary} onClick={() => setChoiceModalOpen(true)}>
+                            <button className={styles.btnPrimary} onClick={() => navigate('/admin/books/new')}>
                                 <Plus size={14} /> Add Book
                             </button>
                         }
@@ -404,7 +400,7 @@ export const AdminBooks: React.FC = () => {
                                                 <button
                                                     className={styles.btnIcon}
                                                     title="View Reader"
-                                                    onClick={() => navigate(`/book/${b.series_id}`)}
+                                                    onClick={() => navigate(`/series/book/${b.id}`)}
                                                 >
                                                     <ExternalLink size={13} />
                                                 </button>
@@ -470,12 +466,6 @@ export const AdminBooks: React.FC = () => {
                     </div>
                 )}
             </div>
-
-            {/* "+ Add Book" choice modal */}
-            <AddBookChoiceModal
-                isOpen={choiceModalOpen}
-                onClose={() => setChoiceModalOpen(false)}
-            />
 
             {/* Delete / Archive Confirmation Dialog */}
             <ConfirmDialog

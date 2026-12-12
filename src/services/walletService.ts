@@ -78,6 +78,23 @@ export const walletService = {
     }
   },
 
+  /** GET /books/purchases/me — paid books purchased by this user. */
+  getBookPurchases: async (): Promise<string[]> => {
+    const { data } = await api.get<{ bookId: string }[]>('/books/purchases/me');
+    return (data || []).map((b) => b.bookId);
+  },
+
+  /** POST /books/:id/purchase — server debits coins atomically (402 if short). */
+  purchaseBook: async (bookId: string): Promise<UnlockOutcome> => {
+    try {
+      await api.post(`/books/${encodeURIComponent(bookId)}/purchase`);
+      return 'unlocked';
+    } catch (err) {
+      if (isAxiosError(err) && err.response?.status === 402) return 'insufficient';
+      return 'error';
+    }
+  },
+
   /** GET /wallet/packages — active coin packages (empty until configured). */
   getPackages: async (): Promise<CoinPackage[]> => {
     const { data } = await api.get<CoinPackageApi[]>('/wallet/packages');

@@ -48,7 +48,7 @@ const convertToWebp = async (file: File): Promise<{ file: File; width: number; h
     const bitmap = await createImageBitmap(file);
     try {
         const extension = file.name.split('.').pop()?.toLowerCase();
-        if (extension === 'webp') return { file, width: bitmap.width, height: bitmap.height };
+        if (extension === 'webp' || extension === 'png') return { file, width: bitmap.width, height: bitmap.height };
 
         const canvas = document.createElement('canvas');
         canvas.width = bitmap.width;

@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { TopNavbar } from './components/layout/TopNavbar';
 import { BottomNavigation } from './components/layout/BottomNavigation';
 import { GlobalFooter } from './components/layout/GlobalFooter';
@@ -12,6 +12,8 @@ import { Profile } from './pages/Profile/Profile';
 import { Wallet } from './pages/Wallet/Wallet';
 import { Login } from './pages/Login/Login';
 import { Browse } from './pages/Browse/Browse';
+import { SeriesList } from './pages/Series/SeriesList';
+import { SeriesDetails } from './pages/Series/SeriesDetails';
 import { Library } from './pages/Library/Library';
 
 // Support & Legal Pages
@@ -34,6 +36,20 @@ import { AdminChapters } from './admin/chapters/AdminChapters';
 import { AdminUploads } from './admin/uploads/AdminUploads';
 import { AdminUsers } from './admin/users/AdminUsers';
 import { AdminPricing } from './admin/pricing/AdminPricing';
+
+const PaymentResultRedirect: React.FC = () => {
+  const { result } = useParams();
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams);
+    params.set('status', result || 'success');
+    navigate(`/wallet?${params.toString()}`, { replace: true });
+  }, [result, searchParams, navigate]);
+
+  return null;
+};
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -73,8 +89,19 @@ const AppContent: React.FC = () => {
           <Route path="/reader/:bookId/:chapterId" element={<Reader />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/wallet" element={<Wallet />} />
+          <Route
+            path="/payment/:result"
+            element={<PaymentResultRedirect />}
+          />
+          <Route
+            path="/checkout"
+            element={<Navigate to="/wallet" replace />}
+          />
           <Route path="/login" element={<Login />} />
           <Route path="/browse" element={<Browse />} />
+          <Route path="/series" element={<SeriesList />} />
+          <Route path="/series/book/:bookId" element={<BookDetails />} />
+          <Route path="/series/:slug" element={<SeriesDetails />} />
           <Route path="/library" element={<Library />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />

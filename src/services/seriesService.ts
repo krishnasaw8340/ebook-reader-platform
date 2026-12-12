@@ -1,5 +1,7 @@
 import { api } from './api';
+import { mapBookFromApi } from './bookService';
 import type {
+    Book,
     BookSeries,
     CreateSeriesPayload,
     UpdateSeriesPayload,
@@ -40,6 +42,8 @@ export const mapSeriesFromApi = (item: any): BookSeries => {
         description: item.description ?? null,
         cover_image: coverImage,
         status: (item.status as SeriesStatus) || 'DRAFT',
+        bookCount: item.bookCount !== undefined ? Number(item.bookCount) : undefined,
+        chapterCount: item.chapterCount !== undefined ? Number(item.chapterCount) : undefined,
         created_at: createdAt,
         updated_at: updatedAt,
         createdAt,
@@ -214,6 +218,111 @@ export const seriesService = {
     delete: async (idOrSlug: string): Promise<{ message: string; id: string }> => {
         const res = await api.delete<{ message: string; id: string }>(`/series/${encodeURIComponent(idOrSlug)}`);
         return res.data || { message: 'Series deleted successfully', id: idOrSlug };
+    },
+
+    /**
+     * POST /series/:id/cover/upload-url (ADMIN)
+     */
+    getCoverUploadUrl: async (
+        idOrSlug: string,
+        payload: { fileName: string; fileSize: number; contentType: string },
+    ): Promise<{
+        seriesId: string;
+        objectKey: string;
+        uploadUrl: string;
+        contentType: string;
+        expiresIn: number;
+    }> => {
+        const res = await api.post(`/series/${encodeURIComponent(idOrSlug)}/cover/upload-url`, payload);
+        return res.data;
+    },
+
+    /**
+     * Direct PUT to R2 presigned URL without Authorization header.
+     */
+    uploadCoverToS3: async (
+        uploadUrl: string,
+        file: File,
+        contentType: string,
+    ): Promise<void> => {
+        await new Promise<void>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('PUT', uploadUrl, true);
+            xhr.setRequestHeader('Content-Type', contentType);
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) resolve();
+                else reject(new Error(`Series cover upload failed (${xhr.status})`));
+            };
+            xhr.onerror = () => reject(new Error('Network error during series cover upload.'));
+            xhr.send(file);
+        });
+    },
+
+    /**
+     * POST /series/:id/cover/complete (ADMIN)
+     */
+    completeCoverUpload: async (
+        idOrSlug: string,
+        payload: { objectKey: string; fileName: string },
+    ): Promise<BookSeries> => {
+        const res = await api.post<any>(`/series/${encodeURIComponent(idOrSlug)}/cover/complete`, payload);
+        return mapSeriesFromApi(res.data);
+    },
+
+    /**
+     * Convenience helper: upload a File directly to R2 for a Series.
+     */
+    uploadCoverFile: async (idOrSlug: string, file: File): Promise<BookSeries> => {
+        const contentType = file.type && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type.toLowerCase())
+            ? file.type.toLowerCase()
+            : /\.png$/i.test(file.name)
+                ? 'image/png'
+                : /\.webp$/i.test(file.name)
+                    ? 'image/webp'
+                    : 'image/jpeg';
+
+        const contract = await seriesService.getCoverUploadUrl(idOrSlug, {
+            fileName: file.name,
+            fileSize: file.size,
+            contentType,
+        });
+        await seriesService.uploadCoverToS3(contract.uploadUrl, file, contract.contentType);
+        return seriesService.completeCoverUpload(idOrSlug, {
+            objectKey: contract.objectKey,
+            fileName: file.name,
+        });
+    },
+
+    /**
+     * GET /series/:id/books
+     * Fetches a series along with its published books and chapter counts.
+     */
+    getBooksBySeries: async (
+        idOrSlug: string,
+    ): Promise<{ series: BookSeries; books: Array<Book & { chapterCount: number }> }> => {
+        const res = await api.get<{ series: any; data: any[] }>(
+            `/series/${encodeURIComponent(idOrSlug)}/books`,
+        );
+        const series = mapSeriesFromApi(res.data.series);
+        const books = (res.data.data || []).map((item: any) => ({
+            ...mapBookFromApi(item),
+            chapterCount: Number(item.chapterCount ?? 0),
+        }));
+        return { series, books };
+    },
+
+    /**
+     * PATCH /series/:id/status (ADMIN)
+     */
+    updateStatus: async (
+        idOrSlug: string,
+        status: SeriesStatus,
+    ): Promise<BookSeries> => {
+        const res = await api.patch<any>(
+            `/series/${encodeURIComponent(idOrSlug)}/status`,
+            { status },
+        );
+        return mapSeriesFromApi(res.data);
     },
 
     /**

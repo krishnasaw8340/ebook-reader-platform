@@ -10,9 +10,12 @@ import {
   ArrowUpDown, 
   Search, 
   Share2, 
-  Check 
+  Check,
+  Lock,
+  X
 } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
+import { useAuthStore } from '../../store/auth.store';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { RechargeModal } from '../../components/common/RechargeModal';
@@ -29,8 +32,13 @@ export const BookDetails: React.FC = () => {
     userLibrary, 
     toggleBookmark, 
     readingProgress, 
-    isChapterUnlocked 
+    wallet,
+    isBookUnlocked,
+    purchaseBook,
+    isChapterUnlocked,
+    unlockChapter,
   } = useUser();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const [selectedBookId, setSelectedBookId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'chapters' | 'volumes' | 'preview'>('chapters');
@@ -38,27 +46,120 @@ export const BookDetails: React.FC = () => {
   const [sortAsc, setSortAsc] = useState(true);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [purchasing, setPurchasing] = useState(false);
+  const [confirmPurchase, setConfirmPurchase] = useState<
+    | { type: 'chapter'; chapterId: string; title: string; chapterNo: number | string; cost: number }
+    | { type: 'book'; bookId: string; title: string; cost: number }
+    | null
+  >(null);
 
-  const series = bookSeries.find(s => s.id === bookId || s.slug === bookId);
-  const seriesBooks = books.filter(b => b.series_id === series?.id || (b as any).seriesId === series?.id);
+  const matchedBook = books.find(b => b.id === bookId || b.slug === bookId);
+  const matchedBookSeriesId = matchedBook
+    ? matchedBook.series_id || (matchedBook as any).seriesId || null
+    : null;
+  const series = matchedBook
+    ? matchedBookSeriesId
+      ? bookSeries.find(s => s.id === matchedBookSeriesId)
+      : undefined
+    : bookSeries.find(s => s.id === bookId || s.slug === bookId);
+  const seriesBooks = series
+    ? books.filter(b => b.series_id === series.id || (b as any).seriesId === series.id)
+    : matchedBook
+      ? [matchedBook]
+      : [];
 
   useEffect(() => {
-    if (seriesBooks.length > 0 && !selectedBookId) {
+    if (matchedBook && selectedBookId !== matchedBook.id) {
+      setSelectedBookId(matchedBook.id);
+    } else if (seriesBooks.length > 0 && !selectedBookId) {
       setSelectedBookId(seriesBooks[0].id);
     }
-  }, [seriesBooks, selectedBookId]);
+  }, [matchedBook?.id, seriesBooks, selectedBookId]);
 
-  if (!series) {
+  if (!series && !matchedBook) {
     return (
       <div className={styles.notFound}>
-        <h3>Series Not Found</h3>
-        <p>The series you are looking for does not exist.</p>
+        <h3>Book Not Found</h3>
+        <p>The book you are looking for does not exist.</p>
         <button className={styles.btnRead} onClick={() => navigate('/')}>Go Home</button>
       </div>
     );
   }
 
-  const currentBook = books.find(b => b.id === selectedBookId) || seriesBooks[0];
+  const currentBook = matchedBook || books.find(b => b.id === selectedBookId) || seriesBooks[0];
+  const bookPricing = currentBook ? (currentBook.pricing_model || (currentBook as any).pricingModel || 'FREE') : 'FREE';
+  const bookCoinPrice = currentBook ? Number(currentBook.coin_price ?? (currentBook as any).coinPrice ?? 0) : 0;
+  const isBookPaid = bookPricing === 'PER_BOOK' && bookCoinPrice > 0;
+  const bookOwned = currentBook ? isBookUnlocked(currentBook.id) : true;
+
+  const handlePurchaseBook = () => {
+    if (!currentBook) return;
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    setConfirmPurchase({
+      type: 'book',
+      bookId: currentBook.id,
+      title: displayTitle,
+      cost: bookCoinPrice,
+    });
+  };
+
+  const handleChapterClick = (chapterId: string) => {
+    if (!currentBook) return;
+    if (isChapterUnlocked(chapterId)) {
+      navigate(`/reader/${currentBook.id}/${chapterId}`);
+      return;
+    }
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    if (isBookPaid && !bookOwned) {
+      handlePurchaseBook();
+      return;
+    }
+    const ch = chapters.find((c) => c.id === chapterId);
+    const chCost = Number(
+      ch?.coinCost ?? ch?.coin_cost ?? currentBook.defaultChapterCoinCost ?? 0,
+    );
+    setConfirmPurchase({
+      type: 'chapter',
+      chapterId,
+      title: ch?.title || `Chapter ${ch?.chapterNumber ?? ch?.chapter_no ?? ''}`,
+      chapterNo: ch?.chapterNumber ?? ch?.chapter_no ?? '',
+      cost: chCost,
+    });
+  };
+
+  const executeConfirmedPurchase = async () => {
+    if (!confirmPurchase || !currentBook || purchasing) return;
+    setPurchasing(true);
+    try {
+      if (confirmPurchase.type === 'book') {
+        const outcome = await purchaseBook(confirmPurchase.bookId);
+        setConfirmPurchase(null);
+        if (outcome === 'insufficient') {
+          setRechargeOpen(true);
+        }
+      } else {
+        const targetChapterId = confirmPurchase.chapterId;
+        const outcome = await unlockChapter(targetChapterId);
+        setConfirmPurchase(null);
+        if (outcome === 'unlocked') {
+          navigate(`/reader/${currentBook.id}/${targetChapterId}`);
+        } else if (outcome === 'insufficient') {
+          setRechargeOpen(true);
+        }
+      }
+    } finally {
+      setPurchasing(false);
+    }
+  };
+  const displayTitle = currentBook?.title || series?.title || 'Untitled';
+  const displayDescription = currentBook?.description || series?.description || 'NA';
+  const displayStatus = currentBook?.status || series?.status || 'PUBLISHED';
   const allBookChapters = currentBook 
     ? chapters.filter(c => (c.book_id === currentBook.id || (c as any).bookId === currentBook.id))
     : [];
@@ -99,8 +200,8 @@ export const BookDetails: React.FC = () => {
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: series.title,
-        text: `Read ${series.title} on KuroYomi Manga Platform`,
+        title: displayTitle,
+        text: `Read ${displayTitle} on KuroYomi Manga Platform`,
         url: window.location.href,
       }).catch(() => {});
     } else {
@@ -110,15 +211,34 @@ export const BookDetails: React.FC = () => {
     }
   };
 
-  const relatedSeries = bookSeries
-    .filter(s => s.id !== series.id && s.status === series.status)
-    .slice(0, 5);
+  const relatedSeries = series
+    ? bookSeries
+        .filter(s => s.id !== series.id && s.status === series.status)
+        .slice(0, 5)
+    : [];
 
-  const statusColor = series.status === 'ONGOING' ? 'var(--color-status-success)' 
-    : series.status === 'COMPLETED' ? 'var(--color-status-info)' 
+  const statusColor = displayStatus === 'ONGOING' || displayStatus === 'PUBLISHED' ? 'var(--color-status-success)' 
+    : displayStatus === 'COMPLETED' ? 'var(--color-status-info)' 
     : 'var(--color-text-muted)';
 
-  const coverSrc = getSeriesCover(series, books);
+  const coverSrc =
+    currentBook?.coverUrl ||
+    currentBook?.cover_image ||
+    getSeriesCover(series, books) ||
+    getFallbackCoverUrl(displayTitle, 'Book');
+
+  const breadcrumbItems = series
+    ? [
+        { label: 'Home', path: '/' },
+        { label: 'Series', path: '/series' },
+        { label: series.title, path: `/series/${series.slug || series.id}` },
+        { label: displayTitle },
+      ]
+    : [
+        { label: 'Home', path: '/' },
+        { label: 'Books', path: '/browse' },
+        { label: displayTitle },
+      ];
 
   return (
     <div className={styles.detailsPage}>
@@ -132,24 +252,18 @@ export const BookDetails: React.FC = () => {
       </div>
 
       <div className="main-container" style={{ position: 'relative', zIndex: 2 }}>
-        <Breadcrumbs 
-          items={[
-            { label: 'Home', path: '/' },
-            { label: 'Browse', path: '/browse' },
-            { label: series.title }
-          ]} 
-        />
+        <Breadcrumbs items={breadcrumbItems} />
 
         <div className={styles.heroSection}>
           {/* Cover Poster */}
           <div className={styles.coverWrapper}>
             <img 
               src={coverSrc} 
-              alt={series.title}
+              alt={displayTitle}
               className={styles.coverImg}
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = getFallbackCoverUrl(series.title, 'Manhwa');
+                e.currentTarget.src = getFallbackCoverUrl(displayTitle, 'Book');
               }}
             />
           </div>
@@ -159,12 +273,12 @@ export const BookDetails: React.FC = () => {
             <div className={styles.badgesRow}>
               <span className={styles.statusBadge} style={{ color: statusColor, borderColor: statusColor }}>
                 <span className={styles.statusDot} style={{ backgroundColor: statusColor }} />
-                {series.status}
+                {displayStatus}
               </span>
               <span className={styles.formatBadge}>NA</span>
             </div>
 
-            <h1 className={styles.title}>{series.title}</h1>
+            <h1 className={styles.title}>{displayTitle}</h1>
 
             {/* Quick Stats Strip */}
             <div className={styles.statsStrip}>
@@ -178,19 +292,26 @@ export const BookDetails: React.FC = () => {
             {/* Synopsis */}
             <div className={styles.synopsisBlock}>
               <h3>Synopsis</h3>
-              <p>{series.description || 'NA'}</p>
+              <p>{displayDescription}</p>
             </div>
 
             {/* Primary Action Buttons */}
             <div className={styles.actionButtonsRow}>
-              <button className={styles.btnReadPrimary} onClick={handleReadNow} disabled={!currentBook || allBookChapters.length === 0}>
-                <Play size={16} fill="currentColor" />
-                {hasReadingProgress ? 'Continue Reading' : 'Read Now'}
-              </button>
+              {isBookPaid && !bookOwned ? (
+                <button className={styles.btnReadPrimary} onClick={() => void handlePurchaseBook()}>
+                  <Coins size={16} />
+                  Purchase Book ({bookCoinPrice} Coins)
+                </button>
+              ) : (
+                <button className={styles.btnReadPrimary} onClick={handleReadNow} disabled={!currentBook || allBookChapters.length === 0}>
+                  <Play size={16} fill="currentColor" />
+                  {hasReadingProgress ? 'Continue Reading' : 'Read Now'}
+                </button>
+              )}
 
               <button 
                 className={`${styles.btnBookmark} ${isBookmarked ? styles.activeBookmark : ''}`}
-                onClick={() => toggleBookmark(series.id)}
+                onClick={() => toggleBookmark(currentBook?.id || series?.id || '')}
               >
                 <Bookmark size={16} fill={isBookmarked ? "currentColor" : "none"} />
                 {isBookmarked ? 'In Library' : 'Add to Library'}
@@ -272,7 +393,7 @@ export const BookDetails: React.FC = () => {
                   <div 
                     key={chapter.id} 
                     className={`${styles.chapterRowItem} ${isCurrentRead ? styles.activeReadRow : ''}`}
-                    onClick={() => navigate(`/reader/${currentBook.id}/${chapter.id}`)}
+                    onClick={() => void handleChapterClick(chapter.id)}
                   >
                     <div className={styles.chapterRowLeft}>
                       <span className={styles.chapterNumTag}>
@@ -291,14 +412,14 @@ export const BookDetails: React.FC = () => {
                           : 'NA'}
                       </span>
 
-                      {chapter.coin_cost > 0 ? (
+                      {chapter.coin_cost > 0 || (isBookPaid && !bookOwned) ? (
                         isUnlocked ? (
                           <span className={`${styles.lockBadge} ${styles.unlocked}`}>
                             <BookOpen size={11} /> Unlocked
                           </span>
                         ) : (
                           <span className={`${styles.lockBadge} ${styles.locked}`}>
-                            <Coins size={11} /> {chapter.coin_cost} Coins
+                            <Coins size={11} /> {isBookPaid && !bookOwned ? `${bookCoinPrice} Coins (Book)` : `${chapter.coin_cost} Coins`}
                           </span>
                         )
                       ) : (
@@ -338,6 +459,150 @@ export const BookDetails: React.FC = () => {
       </div>
 
       <RechargeModal isOpen={rechargeOpen} onClose={() => setRechargeOpen(false)} />
+
+      {/* Explicit Coin Deduction Confirmation Modal */}
+      {confirmPurchase && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1000,
+            backgroundColor: 'rgba(0, 0, 0, 0.72)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+          onClick={() => !purchasing && setConfirmPurchase(null)}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '420px',
+              background: '#111827',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: '16px',
+              padding: '1.5rem',
+              color: '#f8fafc',
+              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.5)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Lock size={18} color="#fbbf24" />
+                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>
+                  {confirmPurchase.type === 'book' ? 'Confirm Book Purchase' : 'Confirm Chapter Unlock'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                aria-label="Close confirmation"
+                disabled={purchasing}
+                onClick={() => setConfirmPurchase(null)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p style={{ color: '#cbd5e1', fontSize: '0.92rem', lineHeight: 1.55, margin: '0 0 1rem' }}>
+              {confirmPurchase.type === 'book' ? (
+                <>
+                  Purchase <strong>{confirmPurchase.title}</strong> to unlock all published chapters in this book?
+                </>
+              ) : (
+                <>
+                  Unlock <strong>Ch. {confirmPurchase.chapterNo}: {confirmPurchase.title}</strong>?
+                </>
+              )}
+            </p>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.85rem 1rem',
+                borderRadius: '10px',
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                marginBottom: '1.25rem',
+                fontSize: '0.9rem',
+              }}
+            >
+              <div>
+                <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Cost</div>
+                <strong style={{ color: '#fbbf24', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <Coins size={14} /> {confirmPurchase.cost} Coins
+                </strong>
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Your Balance</div>
+                <strong>{wallet?.balance ?? 0} Coins</strong>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                disabled={purchasing}
+                onClick={() => setConfirmPurchase(null)}
+                style={{
+                  padding: '0.6rem 1rem',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(255, 255, 255, 0.14)',
+                  background: 'transparent',
+                  color: '#cbd5e1',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Cancel
+              </button>
+
+              {(wallet?.balance ?? 0) < confirmPurchase.cost ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmPurchase(null);
+                    setRechargeOpen(true);
+                  }}
+                  style={{
+                    padding: '0.6rem 1.15rem',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: '#ef4444',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontWeight: 700,
+                  }}
+                >
+                  Recharge Coins
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={purchasing}
+                  onClick={() => void executeConfirmedPurchase()}
+                  style={{
+                    padding: '0.6rem 1.15rem',
+                    borderRadius: '10px',
+                    border: 'none',
+                    background: '#ef4444',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontWeight: 700,
+                  }}
+                >
+                  {purchasing ? 'Processing...' : `Confirm & Unlock (${confirmPurchase.cost} Coins)`}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,14 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   X,
   Coins,
   CheckCircle,
   ExternalLink,
-  Clock,
   Loader2,
   AlertTriangle,
-  Copy,
-  Check,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '../../contexts/UserContext';
@@ -20,7 +17,7 @@ interface RechargeModalProps {
   isOpen: boolean;
   onClose: () => void;
   message?: string;
-  /** When set, checkout starts immediately for this package. */
+  /** When set, checkout starts immediately for this package and redirects to Beezora Labs. */
   initialPackageId?: string | null;
 }
 
@@ -30,9 +27,6 @@ const CELEBRATION_PARTICLES = Array.from({ length: 14 }, (_, i) => ({
   y: Math.sin((i / 14) * Math.PI * 2) * 110,
 }));
 
-const formatClock = (total: number) =>
-  `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-
 export const RechargeModal: React.FC<RechargeModalProps> = ({
   isOpen,
   onClose,
@@ -40,11 +34,9 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
   initialPackageId,
 }) => {
   const { coinPackages, refreshWallet } = useUser();
-  const { phase, order, error, secondsLeft, start, reset } = useCheckout({
+  const { phase, session, error, start, reset } = useCheckout({
     onCompleted: refreshWallet,
   });
-  const [codeCopied, setCodeCopied] = useState(false);
-  const [copyError, setCopyError] = useState<string | null>(null);
 
   // Auto-start when opened with a preselected package.
   const startedFor = useRef<string | null>(null);
@@ -61,17 +53,12 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
     if (!isOpen) startedFor.current = null;
   }, [isOpen, initialPackageId, phase, start]);
 
-  useEffect(() => {
-    setCodeCopied(false);
-    setCopyError(null);
-  }, [order?.id]);
-
   const handleClose = () => {
-    if (phase !== 'creating' && phase !== 'awaiting') reset();
+    if (phase !== 'creating' && phase !== 'redirecting') reset();
     onClose();
   };
 
-  // Close shortly after the celebration.
+  // Close shortly after celebration if completed while open
   useEffect(() => {
     if (phase !== 'success') return;
     const id = window.setTimeout(handleClose, 3000);
@@ -84,89 +71,45 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
     startedFor.current = null;
   };
 
-  const copyOrderCode = async () => {
-    if (!order?.orderCode) return;
-    try {
-      await navigator.clipboard.writeText(order.orderCode);
-      setCodeCopied(true);
-      setCopyError(null);
-    } catch {
-      setCodeCopied(false);
-      setCopyError('Clipboard access is unavailable. Select and copy the code above.');
-    }
-  };
-
   const renderBody = () => {
     if (phase === 'creating') {
       return (
         <div className={styles.successScreen}>
           <Loader2 size={40} className={styles.spin} />
-          <p>Preparing your secure checkout…</p>
+          <p>Preparing secure checkout…</p>
         </div>
       );
     }
 
-    if (phase === 'awaiting' && order) {
+    if (phase === 'awaiting' || phase === 'redirecting') {
       return (
-        <div className={styles.checkoutPanel}>
-          <div className={styles.orderSummary}>
-            <div className={styles.orderHeading}>
-              <span className={styles.orderCreated}>Order Created</span>
-              <span className={styles.coinCount}>
-                <Coins size={16} className={styles.coinIcon} /> {order.coinsAmount} Coins
-              </span>
-            </div>
-            <strong>{formatPrice(order.priceAmount, order.currency)}</strong>
+        <div className={styles.successScreen}>
+          <div className={styles.waitingRow} style={{ justifyContent: 'center', marginBottom: '0.85rem' }}>
+            <Loader2 size={24} className={styles.spin} />
+            <strong style={{ fontSize: '1.05rem', color: '#f8fafc' }}>
+              Checkout opened in a new tab
+            </strong>
           </div>
-
-          <div className={styles.orderCodeCard}>
-            <span className={styles.orderCreated}>Your One-Time Code</span>
-            <div className={styles.orderCodeRow}>
-              <strong className={styles.orderCode}>{order.orderCode ?? 'N/A'}</strong>
-              <button
-                type="button"
-                className={styles.copyCodeButton}
-                onClick={() => void copyOrderCode()}
-                disabled={!order.orderCode}
-              >
-                {codeCopied ? <Check size={15} /> : <Copy size={15} />}
-                {codeCopied ? 'Copied!' : 'Copy code'}
-              </button>
-            </div>
-            {copyError && <p className={styles.copyError}>{copyError}</p>}
-          </div>
-
-          {order.discordUrl ? (
+          <p className={styles.subtext} style={{ maxWidth: '340px', margin: '0 auto 1.25rem', lineHeight: '1.5' }}>
+            Complete your payment on Beezora Labs. This window will automatically update as soon as your payment is confirmed.
+          </p>
+          {session?.checkoutUrl && (
             <a
-              className={styles.primaryAction}
-              href={order.discordUrl}
+              href={session.checkoutUrl}
               target="_blank"
               rel="noopener noreferrer"
+              className={styles.primaryAction}
+              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
-              <ExternalLink size={16} /> Open Discord to Pay
+              <span>Re-open Checkout Tab</span>
+              <ExternalLink size={16} />
             </a>
-          ) : (
-            <button type="button" className={styles.primaryAction} disabled>
-              Discord payment is not configured
-            </button>
           )}
-
-          <div className={styles.waitingRow}>
-            <Loader2 size={14} className={styles.spin} />
-            <span>Waiting for payment... Updates automatically.</span>
-          </div>
-          <div className={styles.timerRow}>
-            <Clock size={13} /> Checkout expires in <strong>{formatClock(secondsLeft)}</strong>
-          </div>
-          <p className={styles.modalFooter}>
-            Enter your code in the Discord payment channel, then use its private PayPal link.
-            Keep this window open; your balance updates automatically after payment is confirmed.
-          </p>
         </div>
       );
     }
 
-    if (phase === 'success' && order) {
+    if (phase === 'success') {
       return (
         <motion.div
           className={styles.successScreen}
@@ -188,9 +131,7 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
             <CheckCircle size={56} className={styles.successIcon} />
           </div>
           <h4>Payment confirmed!</h4>
-          <p>
-            Added <strong>{order.coinsAmount} Coins</strong> to your wallet.
-          </p>
+          <p>Your coin balance has been successfully credited.</p>
         </motion.div>
       );
     }
@@ -198,7 +139,7 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
     if (phase === 'expired' || phase === 'failed' || phase === 'error') {
       const text =
         phase === 'expired'
-          ? 'This checkout expired. Start a new one to continue.'
+          ? 'This checkout expired. Please select a package to try again.'
           : phase === 'failed'
             ? 'The payment could not be completed. You have not been charged coins.'
             : error;
@@ -213,7 +154,7 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
       );
     }
 
-    // idle: package selection
+    // idle: package selection list
     return (
       <>
         {message && <div className={styles.noticeMessage}>{message}</div>}

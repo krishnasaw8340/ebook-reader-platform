@@ -35,6 +35,8 @@ interface UserContextType {
   loading: boolean;
   
   // Database Operations
+  isBookUnlocked: (bookId: string) => boolean;
+  purchaseBook: (bookId: string) => Promise<UnlockOutcome>;
   isChapterUnlocked: (chapterId: string) => boolean;
   /** Spends coins server-side; resolves with the outcome. */
   unlockChapter: (chapterId: string) => Promise<UnlockOutcome>;
@@ -71,6 +73,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // User-specific state (these will eventually come from APIs too)
   const [chapterUnlocks, setChapterUnlocks] = useState<ChapterUnlock[]>([]);
+  const [bookPurchases, setBookPurchases] = useState<string[]>([]);
 
   const [userLibrary, setUserLibrary] = useState<UserLibrary[]>(() => {
     const saved = localStorage.getItem('ky_user_library');
@@ -152,13 +155,15 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCoinTransactions([]);
       setCoinPackages([]);
       setChapterUnlocks([]);
+      setBookPurchases([]);
       return;
     }
-    const [balanceResult, txResult, packagesResult, unlocksResult] = await Promise.allSettled([
+    const [balanceResult, txResult, packagesResult, unlocksResult, bookPurchasesResult] = await Promise.allSettled([
       walletService.getBalance(),
       walletService.getTransactions(),
       walletService.getPackages(),
       walletService.getUnlocks(authUser.userId),
+      walletService.getBookPurchases(),
     ]);
     if (balanceResult.status === 'fulfilled') {
       setWallet({
@@ -173,6 +178,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (txResult.status === 'fulfilled') setCoinTransactions(txResult.value);
     if (packagesResult.status === 'fulfilled') setCoinPackages(packagesResult.value);
     if (unlocksResult.status === 'fulfilled') setChapterUnlocks(unlocksResult.value);
+    if (bookPurchasesResult.status === 'fulfilled') setBookPurchases(bookPurchasesResult.value);
   }, [isAuthenticated, authUser]);
 
   useEffect(() => {
@@ -197,19 +203,50 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [paymentTransactions]);
 
   // Unlocked check helper (server enforces; this only drives the UI)
+  const isBookUnlocked = (bookId: string): boolean => {
+    const b = books.find(item => item.id === bookId);
+    if (!b) return false;
+    if (useAuthStore.getState().isAdmin()) return true;
+    const pricing = b.pricing_model || (b as any).pricingModel || 'FREE';
+    const price = Number(b.coin_price ?? (b as any).coinPrice ?? 0);
+    if (pricing !== 'PER_BOOK' || price <= 0) return true;
+    return bookPurchases.includes(bookId);
+  };
+
+  const purchaseBook = async (bookId: string): Promise<UnlockOutcome> => {
+    if (!isAuthenticated || !authUser) return 'error';
+    if (isBookUnlocked(bookId)) return 'unlocked';
+    const outcome = await walletService.purchaseBook(bookId);
+    if (outcome === 'unlocked') await refreshWallet();
+    return outcome;
+  };
+
   const isChapterUnlocked = (chapterId: string): boolean => {
     const ch = chapters.find(c => c.id === chapterId);
     if (!ch) return false;
 
-    // 1. FREE chapters
+    // 1. Admins read everything
+    if (useAuthStore.getState().isAdmin()) return true;
+
+    const parentBookId = ch.book_id || ch.bookId;
+    const parentBook = books.find(b => b.id === parentBookId);
+    if (parentBook) {
+      const bookPricing = parentBook.pricing_model || (parentBook as any).pricingModel || 'FREE';
+      const bookPrice = Number(parentBook.coin_price ?? (parentBook as any).coinPrice ?? 0);
+      if (bookPricing === 'PER_BOOK' && bookPrice > 0) {
+        return bookPurchases.includes(parentBook.id);
+      }
+    }
+
+    // 2. FREE chapters (when parent book is not PER_BOOK)
     const pricing = ch.pricing_model || ch.pricingModel || ch.access_type || 'FREE';
     if (pricing === 'FREE') return true;
 
-    // 2. Admins read everything
-    if (useAuthStore.getState().isAdmin()) return true;
-
-    // 3. User spent coins on this chapter (persisted server-side)
-    return chapterUnlocks.some(u => u.chapter_id === chapterId);
+    // 3. User purchased parent book or unlocked this chapter server-side
+    return (
+      (parentBookId ? bookPurchases.includes(parentBookId) : false) ||
+      chapterUnlocks.some(u => u.chapter_id === chapterId)
+    );
   };
 
   // Chapter unlock: the server debits coins atomically and records the ledger
@@ -359,6 +396,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       paymentOrders,
       paymentTransactions,
       loading,
+      isBookUnlocked,
+      purchaseBook,
       isChapterUnlocked,
       unlockChapter,
       refreshWallet,

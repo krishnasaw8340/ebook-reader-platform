@@ -38,7 +38,7 @@ export const uploadBookCover = async (
     const invalid = validateCoverFile(file);
     if (invalid) throw new Error(invalid);
 
-    const { uploadUrl, contentType } = await bookService.getCoverUploadUrl(bookId, {
+    const { uploadUrl, contentType, objectKey } = await bookService.getCoverUploadUrl(bookId, {
         fileName: file.name,
         fileSize: file.size,
         contentType: file.type || 'image/jpeg',
@@ -59,7 +59,7 @@ export const uploadBookCover = async (
         throw new Error(err?.message || 'Upload to storage failed. Please check your connection and try again.');
     }
 
-    return bookService.completeCoverUpload(bookId, file.name);
+    return bookService.completeCoverUpload(bookId, file.name, objectKey);
 };
 
 const formatSize = (bytes?: number | null) => {

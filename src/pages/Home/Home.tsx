@@ -32,23 +32,34 @@ export const Home: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [heroIndex, setHeroIndex] = useState(0);
 
-  // Spotlight series for Hero Carousel
-  const spotlightSeries = bookSeries.slice(0, 5);
+  // Hero Spotlight Carousel: Published Books (standalone and series-associated)
+  const heroBooks = books.filter(
+    (b) => !b.status || b.status === 'PUBLISHED',
+  );
+  const spotlightBooks = heroBooks.slice(0, 5);
 
   // Auto slide hero every 6 seconds
   useEffect(() => {
-    if (spotlightSeries.length <= 1) return;
+    if (spotlightBooks.length <= 1) return;
     const timer = setInterval(() => {
-      setHeroIndex((prev) => (prev + 1) % spotlightSeries.length);
+      setHeroIndex((prev) => (prev + 1) % spotlightBooks.length);
     }, 6000);
     return () => clearInterval(timer);
-  }, [spotlightSeries.length]);
+  }, [spotlightBooks.length]);
 
-  const currentHero = spotlightSeries[heroIndex] || bookSeries[0];
-  const currentHeroBooks = currentHero ? books.filter(b => b.series_id === currentHero.id || (b as any).seriesId === currentHero.id) : [];
-  const currentHeroBookIds = currentHeroBooks.map(b => b.id);
-  const currentHeroChapters = chapters.filter(c => currentHeroBookIds.includes(c.book_id || (c as any).bookId)).sort((a,b) => (a.chapter_no ?? a.chapterNumber ?? 0) - (b.chapter_no ?? b.chapterNumber ?? 0));
-  const isHeroBookmarked = currentHeroBooks.some(b => userLibrary.some(lib => lib.book_id === b.id));
+  const currentHeroBook = spotlightBooks[heroIndex] || heroBooks[0];
+  const currentHeroChapters = currentHeroBook
+    ? chapters
+        .filter((c) => (c.book_id || (c as any).bookId) === currentHeroBook.id)
+        .sort(
+          (a, b) =>
+            (a.chapter_no ?? a.chapterNumber ?? 0) -
+            (b.chapter_no ?? b.chapterNumber ?? 0),
+        )
+    : [];
+  const isHeroBookmarked = currentHeroBook
+    ? userLibrary.some((lib) => lib.book_id === currentHeroBook.id)
+    : false;
 
   // Continue reading filter
   const continueReadingList = bookSeries.filter(series => 
@@ -89,14 +100,14 @@ export const Home: React.FC = () => {
   const trendingShelf = bookSeries.slice(0, 8);
 
   const handleHeroRead = () => {
-    if (!currentHero) return;
-    const prog = readingProgress.find(p => currentHeroBooks.some(b => b.id === p.book_id));
+    if (!currentHeroBook) return;
+    const prog = readingProgress.find((p) => p.book_id === currentHeroBook.id);
     if (prog) {
       navigate(`/reader/${prog.book_id}/${prog.chapter_id}`);
-    } else if (currentHeroBooks[0] && currentHeroChapters[0]) {
-      navigate(`/reader/${currentHeroBooks[0].id}/${currentHeroChapters[0].id}`);
+    } else if (currentHeroChapters[0]) {
+      navigate(`/reader/${currentHeroBook.id}/${currentHeroChapters[0].id}`);
     } else {
-      navigate(`/book/${currentHero.id}`);
+      navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`);
     }
   };
 
@@ -177,36 +188,36 @@ export const Home: React.FC = () => {
             <p>Loading original catalog…</p>
           </div>
         </div>
-      ) : bookSeries.length === 0 ? (
+      ) : bookSeries.length === 0 && books.length === 0 ? (
         <div className="main-container">
           <div className={styles.emptyState}>
             <Compass size={32} />
-            <p>NA — no original series available.</p>
+            <p>NA — no original books or series available.</p>
           </div>
         </div>
       ) : (
         <>
-          {/* Hero Spotlight Carousel */}
-          {currentHero && (
+          {/* Hero Spotlight Carousel: Published Books */}
+          {currentHeroBook ? (
             <div className={styles.heroContainer}>
               <div className={styles.heroSlide}>
                 {/* Blurred backdrop image */}
                 <div 
                   className={styles.heroBackdrop}
-                  style={{ backgroundImage: `url(${getSeriesCover(currentHero, books)})` }}
+                  style={{ backgroundImage: `url(${currentHeroBook.coverUrl || currentHeroBook.cover_image || getFallbackCoverUrl(currentHeroBook.title, 'Book')})` }}
                 />
                 <div className={styles.heroOverlay} />
 
                 {/* Hero Content */}
                 <div className={`main-container ${styles.heroInner}`}>
-                  <div className={styles.heroPosterWrapper} onClick={() => navigate(`/book/${currentHero.id}`)}>
+                  <div className={styles.heroPosterWrapper} onClick={() => navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`)}>
                     <img 
-                      src={getSeriesCover(currentHero, books)} 
-                      alt={currentHero.title} 
+                      src={currentHeroBook.coverUrl || currentHeroBook.cover_image || getFallbackCoverUrl(currentHeroBook.title, 'Book')} 
+                      alt={currentHeroBook.title} 
                       className={styles.heroPoster}
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = getFallbackCoverUrl(currentHero.title, 'Spotlight');
+                        e.currentTarget.src = getFallbackCoverUrl(currentHeroBook.title, 'Book');
                       }}
                     />
                   </div>
@@ -214,20 +225,19 @@ export const Home: React.FC = () => {
                   <div className={styles.heroInfo}>
                     <div className={styles.heroBadges}>
                       <span className={styles.badgeHot}><Flame size={12} /> SPOTLIGHT</span>
-                      <span className={styles.badgeGenre}>NA</span>
-                      <span className={styles.badgeStatus}>{currentHero.status || 'NA'}</span>
+                      <span className={styles.badgeStatus}>{currentHeroBook.status || 'PUBLISHED'}</span>
                     </div>
 
-                    <h1 className={styles.heroTitle} onClick={() => navigate(`/book/${currentHero.id}`)}>
-                      {currentHero.title}
+                    <h1 className={styles.heroTitle} onClick={() => navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`)}>
+                      {currentHeroBook.title}
                     </h1>
 
                     <p className={styles.heroSynopsis}>
-                      {currentHero.description || 'NA'}
+                      {currentHeroBook.description || 'Read this release directly.'}
                     </p>
 
                     <div className={styles.heroMetaStats}>
-                      <span><Layers size={13} /> {currentHeroChapters.length || 'NA'} Chapters</span>
+                      <span><Layers size={13} /> {currentHeroChapters.length} {currentHeroChapters.length === 1 ? 'Chapter' : 'Chapters'}</span>
                     </div>
 
                     <div className={styles.heroActions}>
@@ -237,13 +247,13 @@ export const Home: React.FC = () => {
 
                       <button 
                         className={`${styles.heroBtnBookmark} ${isHeroBookmarked ? styles.heroBtnBookmarked : ''}`}
-                        onClick={() => toggleBookmark(currentHero.id)}
+                        onClick={() => toggleBookmark(currentHeroBook.id)}
                       >
                         <Bookmark size={15} fill={isHeroBookmarked ? "currentColor" : "none"} />
                         {isHeroBookmarked ? 'Bookmarked' : 'Add to Library'}
                       </button>
 
-                      <button className={styles.heroBtnDetails} onClick={() => navigate(`/book/${currentHero.id}`)}>
+                      <button className={styles.heroBtnDetails} onClick={() => navigate(`/book/${currentHeroBook.slug || currentHeroBook.id}`)}>
                         Overview
                       </button>
                     </div>
@@ -251,31 +261,40 @@ export const Home: React.FC = () => {
                 </div>
 
                 {/* Carousel Controls */}
-                <div className={styles.heroControls}>
-                  <button 
-                    className={styles.heroNavBtn} 
-                    onClick={() => setHeroIndex((prev) => (prev === 0 ? spotlightSeries.length - 1 : prev - 1))}
-                    aria-label="Previous Spotlight"
-                  >
-                    <ChevronLeft size={18} />
-                  </button>
-                  <div className={styles.heroDots}>
-                    {spotlightSeries.map((s, idx) => (
-                      <span 
-                        key={s.id} 
-                        className={`${styles.heroDot} ${heroIndex === idx ? styles.heroDotActive : ''}`}
-                        onClick={() => setHeroIndex(idx)}
-                      />
-                    ))}
+                {spotlightBooks.length > 1 && (
+                  <div className={styles.heroControls}>
+                    <button 
+                      className={styles.heroNavBtn} 
+                      onClick={() => setHeroIndex((prev) => (prev === 0 ? spotlightBooks.length - 1 : prev - 1))}
+                      aria-label="Previous Spotlight"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <div className={styles.heroDots}>
+                      {spotlightBooks.map((b, idx) => (
+                        <span 
+                          key={b.id} 
+                          className={`${styles.heroDot} ${heroIndex === idx ? styles.heroDotActive : ''}`}
+                          onClick={() => setHeroIndex(idx)}
+                        />
+                      ))}
+                    </div>
+                    <button 
+                      className={styles.heroNavBtn} 
+                      onClick={() => setHeroIndex((prev) => (prev + 1) % spotlightBooks.length)}
+                      aria-label="Next Spotlight"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
                   </div>
-                  <button 
-                    className={styles.heroNavBtn} 
-                    onClick={() => setHeroIndex((prev) => (prev + 1) % spotlightSeries.length)}
-                    aria-label="Next Spotlight"
-                  >
-                    <ChevronRight size={18} />
-                  </button>
-                </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="main-container" style={{ paddingTop: '1.5rem' }}>
+              <div className={styles.emptyState}>
+                <BookOpen size={28} />
+                <p>No standalone books published yet. Explore Available Series below.</p>
               </div>
             </div>
           )}
@@ -324,8 +343,8 @@ export const Home: React.FC = () => {
                 <div className={styles.sectionTitleBlock}>
                   <h2><Flame size={18} className={styles.rankingFlameIcon} /> Available Series</h2>
                 </div>
-                <button className={styles.viewAll} onClick={() => navigate('/browse')}>
-                  Browse <ChevronRight size={14} />
+                <button className={styles.viewAll} onClick={() => navigate('/series')}>
+                  View All Series <ChevronRight size={14} />
                 </button>
               </div>
 

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { paymentService, type PaymentOrderView } from '../services/paymentService';
+import {
+  paymentService,
+  type BeezoraCheckoutSession,
+  type PaymentOrderView,
+} from '../services/paymentService';
 
 export type CheckoutPhase =
   | 'idle'
   | 'creating'
+  | 'redirecting'
   | 'awaiting'
   | 'success'
   | 'expired'
@@ -18,23 +23,24 @@ function errorMessage(err: unknown): string {
     const message = err.response?.data?.message;
     if (typeof message === 'string') return message;
     if (err.response?.status === 503) return 'Payments are not available right now.';
+    if (err.response?.status === 401) return 'Please log in to purchase coins.';
   }
   return 'Something went wrong. Please try again.';
 }
 
 interface Options {
-  /** Called once when the server confirms the order as COMPLETED. */
+  /** Called once when the server confirms payment fulfillment. */
   onCompleted: () => Promise<void> | void;
 }
 
 /**
- * Create an order, then poll its status every 2.5s until it settles.
- * The server (webhook) is the only thing that can complete an order, so the
- * client never credits coins itself.
+ * Creates a Beezora checkout session and redirects to Beezora Labs with metadata.
+ * Also monitors session status in the background if the user keeps the tab active.
  */
 export function useCheckout({ onCompleted }: Options) {
   const [phase, setPhase] = useState<CheckoutPhase>('idle');
-  const [order, setOrder] = useState<PaymentOrderView | null>(null);
+  const [session, setSession] = useState<BeezoraCheckoutSession | null>(null);
+  const [legacyOrder, setLegacyOrder] = useState<PaymentOrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
 
@@ -43,16 +49,25 @@ export function useCheckout({ onCompleted }: Options) {
     onCompletedRef.current = onCompleted;
   }, [onCompleted]);
 
-  const orderId = order?.id ?? null;
-  const expiresAt = order?.expiresAt ?? null;
+  const sessionId = session?.checkoutSessionId ?? null;
+  const expiresAt = session?.expiresAt ?? null;
 
   const start = useCallback(async (packageId: string) => {
     setPhase('creating');
     setError(null);
-    setOrder(null);
+    setSession(null);
+    setLegacyOrder(null);
     try {
-      const created = await paymentService.createOrder(packageId);
-      setOrder(created);
+      const created = await paymentService.createCheckoutSession(packageId);
+      setSession(created);
+      setPhase('redirecting');
+
+      // Seamlessly redirect to Beezora Labs with complete metadata
+      // Open Beezora Labs in a new tab with complete metadata
+      if (created.checkoutUrl) {
+        window.location.href = created.checkoutUrl;
+        window.open(created.checkoutUrl, '_blank', 'noopener,noreferrer');
+      }
       setPhase('awaiting');
     } catch (err) {
       setError(errorMessage(err));
@@ -62,14 +77,15 @@ export function useCheckout({ onCompleted }: Options) {
 
   const reset = useCallback(() => {
     setPhase('idle');
-    setOrder(null);
+    setSession(null);
+    setLegacyOrder(null);
     setError(null);
     setSecondsLeft(0);
   }, []);
 
-  // Poll while waiting for the webhook to settle the order.
+  // Poll while awaiting completion if user returns or keeps tab open
   useEffect(() => {
-    if (phase !== 'awaiting' || !orderId) return;
+    if ((phase !== 'redirecting' && phase !== 'awaiting') || !sessionId) return;
     let cancelled = false;
     let inFlight = false;
 
@@ -77,19 +93,19 @@ export function useCheckout({ onCompleted }: Options) {
       if (inFlight) return;
       inFlight = true;
       try {
-        const latest = await paymentService.getOrderStatus(orderId);
+        const latest = await paymentService.getCheckoutSessionStatus(sessionId);
         if (cancelled) return;
-        setOrder(latest);
-        if (latest.status === 'COMPLETED') {
+
+        if (latest.fulfillmentStatus === 'COMPLETED') {
           await onCompletedRef.current();
           if (!cancelled) setPhase('success');
-        } else if (latest.status === 'EXPIRED') {
+        } else if (latest.paymentStatus === 'EXPIRED') {
           setPhase('expired');
-        } else if (latest.status === 'FAILED') {
+        } else if (latest.paymentStatus === 'CANCELLED' || latest.fulfillmentStatus === 'FAILED') {
           setPhase('failed');
         }
       } catch {
-        // Transient network error: keep polling.
+        // Transient network error: keep polling
       } finally {
         inFlight = false;
       }
@@ -100,11 +116,11 @@ export function useCheckout({ onCompleted }: Options) {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [phase, orderId]);
+  }, [phase, sessionId]);
 
-  // Countdown to code/checkout expiry.
+  // Countdown timer to expiration
   useEffect(() => {
-    if (phase !== 'awaiting' || !expiresAt) return;
+    if ((phase !== 'redirecting' && phase !== 'awaiting') || !expiresAt) return;
     const update = () =>
       setSecondsLeft(Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)));
     update();
@@ -112,5 +128,13 @@ export function useCheckout({ onCompleted }: Options) {
     return () => window.clearInterval(id);
   }, [phase, expiresAt]);
 
-  return { phase, order, error, secondsLeft, start, reset };
+  return {
+    phase,
+    session,
+    order: legacyOrder,
+    error,
+    secondsLeft,
+    start,
+    reset,
+  };
 }

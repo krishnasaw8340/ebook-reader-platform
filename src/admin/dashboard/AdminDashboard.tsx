@@ -25,7 +25,6 @@ import {
     ErrorBanner,
     StatusBadge
 } from '../components/AdminUI';
-import { AddBookChoiceModal } from '../books/AddBookChoiceModal';
 import styles from '../components/AdminUI.module.css';
 
 export const AdminDashboard: React.FC = () => {
@@ -33,7 +32,6 @@ export const AdminDashboard: React.FC = () => {
     const [stats, setStats] = useState<DashboardStats | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [choiceModalOpen, setChoiceModalOpen] = useState(false);
 
     const loadStats = async () => {
         setLoading(true);
@@ -75,7 +73,7 @@ export const AdminDashboard: React.FC = () => {
                         </button>
                         <button
                             className={styles.btnPrimary}
-                            onClick={() => setChoiceModalOpen(true)}
+                            onClick={() => navigate('/admin/books/new')}
                         >
                             <Plus size={14} /> Add Book
                         </button>
@@ -340,12 +338,6 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                 </div>
             </div>
-
-            {/* "+ Add Book" choice modal */}
-            <AddBookChoiceModal
-                isOpen={choiceModalOpen}
-                onClose={() => setChoiceModalOpen(false)}
-            />
         </div>
     );
 };
