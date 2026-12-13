@@ -5,7 +5,7 @@
 [![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Zustand](https://img.shields.io/badge/Zustand-Auth_Store-4338CA?logo=react&logoColor=white)](https://zustand.docs.pmnd.rs/)
 [![Axios](https://img.shields.io/badge/Axios-HTTP_Client-5A29E4?logo=axios&logoColor=white)](https://axios-http.com/)
-[![AWS S3](https://img.shields.io/badge/AWS_S3-Direct_Upload-FF9900?logo=amazons3&logoColor=white)](https://aws.amazon.com/s3/)
+[![Cloudflare R2](https://img.shields.io/badge/Cloudflare_R2-Object_Storage-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/r2/)
 [![Framer Motion](https://img.shields.io/badge/Framer_Motion-12.x-0055FF?logo=framer&logoColor=white)](https://www.framer.com/motion/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -23,7 +23,7 @@
    - [Virtual Coin Economy & Chapter Monetization](#3-virtual-coin-economy--chapter-monetization)
    - [Personal Library & Cloud Progress](#4-personal-library--cloud-progress)
    - [Admin Publishing CMS & Book Wizard](#5-admin-publishing-cms--book-wizard)
-   - [Direct Cloud Storage (AWS S3) Pipeline](#6-direct-cloud-storage-aws-s3-pipeline)
+   - [Direct Cloud Storage (Cloudflare R2) Pipeline](#6-direct-cloud-storage-cloudflare-r2-pipeline)
 4. [Project Structure](#-project-structure)
 5. [API Contract & Backend Endpoints](#-api-contract--backend-endpoints)
 6. [Getting Started (End-to-End Guide)](#-getting-started-end-to-end-guide)
@@ -135,9 +135,9 @@ A comprehensive administrative management suite protected by `AdminRoute` role g
 - **📚 Franchise Series Catalog (`/admin/series`)**: Manage overarching franchise titles, synopses, and serialization statuses with integrated cover management and quick navigation.
 - **📊 Analytics & Revenue Dashboard**: Real-time metrics for active readers, book catalog count, circulating coins, and unlocks.
 
-### 6. Direct Cloud Storage (AWS S3) Pipeline
-- **Direct-to-S3 Presigned PUT Uploads**: Artwork and multi-megabyte chapter PDFs upload directly from the browser to AWS S3, bypassing backend memory overhead.
-- **Header Isolation**: Uses clean `XMLHttpRequest` streams without authorization headers to prevent S3 `403 SignatureDoesNotMatch` rejections.
+### 6. Direct Cloud Storage (Cloudflare R2) Pipeline
+- **Direct-to-R2 Presigned PUT Uploads**: Artwork and chapter assets upload directly to Cloudflare R2, bypassing backend memory overhead.
+- **Header Isolation**: Uses clean `XMLHttpRequest` streams without authorization headers to prevent `403 SignatureDoesNotMatch` rejections.
 - **Live Progress & Error Recovery**: Accurate upload percentage indicator and automatic image fallback badges across all admin tables.
 
 ---

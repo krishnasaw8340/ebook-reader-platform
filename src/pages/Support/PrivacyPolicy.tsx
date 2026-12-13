@@ -140,7 +140,7 @@ export const PrivacyPolicy: React.FC = () => {
                 To provide fast, resilient media delivery, eroticScan partners with trusted enterprise cloud infrastructure providers:
               </p>
               <ul className={styles.list}>
-                <li><strong>Amazon Web Services (AWS S3 & CloudFront):</strong> Encrypted asset hosting for high-resolution manga pages and chapter volumes.</li>
+                <li><strong>Cloudflare R2 &amp; CDN:</strong> Encrypted object storage and edge delivery for high-resolution manga pages, covers, and chapter volumes.</li>
                 <li><strong>Resend / SMTP Infrastructure:</strong> Transactional dispatch of 6-digit verification codes.</li>
                 <li><strong>Sandbox Payment Gateways:</strong> Simulated billing engines with PCI-compliant payment gateways.</li>
               </ul>
