@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Coins, Plus, ShieldCheck } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, Coins, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
+import { paymentService } from '../../services/paymentService';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { formatPrice } from '../../utils/formatPrice';
@@ -16,19 +17,162 @@ export const Wallet: React.FC = () => {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [checkoutPackageId, setCheckoutPackageId] = useState<string | null>(null);
   const [rechargeOpen, setRechargeOpen] = useState(false);
-  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+  const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const [statusBanner, setStatusBanner] = useState<{
+    type: 'success' | 'info' | 'error';
+    message: string;
+  } | null>(null);
 
-  // Handle return from Beezora Labs payment checkout
+  const applySessionStatus = useCallback(
+    (status: { paymentStatus: string; coinsCredited: number }) => {
+      switch (status.paymentStatus) {
+        case 'COMPLETED':
+          setPendingSessionId(null);
+          setStatusBanner({
+            type: 'success',
+            message: `Payment successful! ${status.coinsCredited} coins have been credited to your eroticScan wallet.`,
+          });
+          void refreshWallet();
+          return true;
+        case 'CANCELLED':
+          setPendingSessionId(null);
+          setStatusBanner({
+            type: 'info',
+            message: 'Checkout cancelled. No charges were made.',
+          });
+          return true;
+        case 'FAILED':
+          setPendingSessionId(null);
+          setStatusBanner({
+            type: 'error',
+            message: 'Payment failed. Please try again.',
+          });
+          return true;
+        case 'EXPIRED':
+          setPendingSessionId(null);
+          setStatusBanner({
+            type: 'error',
+            message: 'Checkout expired. Please start a new recharge.',
+          });
+          return true;
+        case 'REFUNDED':
+          setPendingSessionId(null);
+          setStatusBanner({
+            type: 'info',
+            message: 'Payment refunded.',
+          });
+          void refreshWallet();
+          return true;
+        case 'ORDER_CREATED':
+          setStatusBanner({
+            type: 'info',
+            message: 'Payment awaiting approval or capture. Checking status…',
+          });
+          return false;
+        case 'APPROVED':
+        case 'CAPTURED':
+          setStatusBanner({
+            type: 'info',
+            message: 'Payment processing / fulfillment confirmation…',
+          });
+          return false;
+        case 'PENDING':
+        default:
+          setStatusBanner({
+            type: 'info',
+            message: 'Payment awaiting confirmation…',
+          });
+          return false;
+      }
+    },
+    [refreshWallet],
+  );
+
+  const checkSessionOnce = useCallback(
+    async (sessionId: string) => {
+      setCheckingStatus(true);
+      try {
+        const status = await paymentService.getCheckoutSessionStatus(sessionId);
+        return applySessionStatus(status);
+      } catch {
+        setStatusBanner({
+          type: 'error',
+          message: 'Unable to verify payment status right now. Please try Refresh Status.',
+        });
+        return false;
+      } finally {
+        setCheckingStatus(false);
+      }
+    },
+    [applySessionStatus],
+  );
+
+  // Verify return from external payment checkout against backend session status
   useEffect(() => {
-    const paymentStatus = searchParams.get('payment') || searchParams.get('status');
-    if (paymentStatus === 'success') {
-      setSuccessBanner('Payment completed successfully! Your coin balance has been updated.');
-      void refreshWallet();
+    const sessionId = searchParams.get('sessionId') || searchParams.get('session_id');
+    const paymentParam = searchParams.get('payment') || searchParams.get('status');
+
+    if (!sessionId && !paymentParam) return;
+
+    let cancelled = false;
+
+    const verifyReturn = async () => {
+      if (sessionId && isAuthenticated) {
+        const terminal = await checkSessionOnce(sessionId);
+        if (!cancelled && !terminal) {
+          setPendingSessionId(sessionId);
+        }
+        if (!cancelled) {
+          setSearchParams({}, { replace: true });
+        }
+        return;
+      }
+
+      if (paymentParam === 'cancelled') {
+        setStatusBanner({
+          type: 'info',
+          message: 'Checkout cancelled. No charges were made.',
+        });
+      }
       setSearchParams({}, { replace: true });
-    } else if (paymentStatus === 'cancelled') {
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams, refreshWallet, setSearchParams]);
+    };
+
+    void verifyReturn();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, isAuthenticated, checkSessionOnce, setSearchParams]);
+
+  // Bounded polling (every 3s, max 10 attempts = 30s) while awaiting terminal settlement
+  useEffect(() => {
+    if (!pendingSessionId || !isAuthenticated) return;
+
+    let cancelled = false;
+    let attempts = 0;
+    const MAX_ATTEMPTS = 10;
+
+    const intervalId = window.setInterval(async () => {
+      if (cancelled) return;
+      attempts += 1;
+      const terminal = await checkSessionOnce(pendingSessionId);
+      if (terminal || attempts >= MAX_ATTEMPTS) {
+        window.clearInterval(intervalId);
+        if (!terminal && attempts >= MAX_ATTEMPTS && !cancelled) {
+          setStatusBanner({
+            type: 'info',
+            message:
+              'Payment is still awaiting confirmation. Click Refresh Status to check again.',
+          });
+        }
+      }
+    }, 3000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [pendingSessionId, isAuthenticated, checkSessionOnce]);
 
   const openRecharge = (packageId?: string) => {
     if (!isAuthenticated) {
@@ -50,23 +194,61 @@ export const Wallet: React.FC = () => {
       <div className="main-container">
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Coins & Wallet' }]} />
 
-        {successBanner && (
+        {statusBanner && (
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: '10px',
               padding: '1rem 1.25rem',
-              backgroundColor: 'rgba(34, 197, 94, 0.15)',
-              border: '1px solid rgba(34, 197, 94, 0.4)',
+              backgroundColor:
+                statusBanner.type === 'success'
+                  ? 'rgba(34, 197, 94, 0.15)'
+                  : statusBanner.type === 'error'
+                    ? 'rgba(239, 68, 68, 0.15)'
+                    : 'rgba(168, 85, 247, 0.15)',
+              border:
+                statusBanner.type === 'success'
+                  ? '1px solid rgba(34, 197, 94, 0.4)'
+                  : statusBanner.type === 'error'
+                    ? '1px solid rgba(239, 68, 68, 0.4)'
+                    : '1px solid rgba(168, 85, 247, 0.4)',
               borderRadius: '10px',
-              color: '#4ade80',
+              color:
+                statusBanner.type === 'success'
+                  ? '#4ade80'
+                  : statusBanner.type === 'error'
+                    ? '#fca5a5'
+                    : '#e9d5ff',
               marginBottom: '1.5rem',
               fontSize: '0.95rem',
             }}
           >
             <CheckCircle2 size={20} />
-            <span>{successBanner}</span>
+            <span style={{ flex: 1 }}>{statusBanner.message}</span>
+            {pendingSessionId && (
+              <button
+                type="button"
+                onClick={() => void checkSessionOnce(pendingSessionId)}
+                disabled={checkingStatus}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '0.4rem 0.75rem',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(168, 85, 247, 0.5)',
+                  background: 'rgba(168, 85, 247, 0.2)',
+                  color: '#f3e8ff',
+                  cursor: checkingStatus ? 'wait' : 'pointer',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                }}
+              >
+                <RefreshCw size={14} />
+                <span>{checkingStatus ? 'Checking…' : 'Refresh Status'}</span>
+              </button>
+            )}
           </div>
         )}
 

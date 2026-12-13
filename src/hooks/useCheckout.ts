@@ -43,6 +43,8 @@ export function useCheckout({ onCompleted }: Options) {
   const [legacyOrder, setLegacyOrder] = useState<PaymentOrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [lastPackageId, setLastPackageId] = useState<string | null>(null);
+  const creatingRef = useRef(false);
 
   const onCompletedRef = useRef(onCompleted);
   useEffect(() => {
@@ -53,6 +55,9 @@ export function useCheckout({ onCompleted }: Options) {
   const expiresAt = session?.expiresAt ?? null;
 
   const start = useCallback(async (packageId: string) => {
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    setLastPackageId(packageId);
     setPhase('creating');
     setError(null);
     setSession(null);
@@ -60,18 +65,21 @@ export function useCheckout({ onCompleted }: Options) {
     try {
       const created = await paymentService.createCheckoutSession(packageId);
       setSession(created);
+      setSecondsLeft(
+        Math.max(0, Math.floor((new Date(created.expiresAt).getTime() - Date.now()) / 1000)),
+      );
       setPhase('redirecting');
 
-      // Seamlessly redirect to Beezora Labs with complete metadata
-      // Open Beezora Labs in a new tab with complete metadata
+      // Open secure payment checkout in a new tab; RechargeModal provides a fallback link if popups are blocked
       if (created.checkoutUrl) {
-        window.location.href = created.checkoutUrl;
         window.open(created.checkoutUrl, '_blank', 'noopener,noreferrer');
       }
       setPhase('awaiting');
     } catch (err) {
       setError(errorMessage(err));
       setPhase('error');
+    } finally {
+      creatingRef.current = false;
     }
   }, []);
 
@@ -88,20 +96,28 @@ export function useCheckout({ onCompleted }: Options) {
     if ((phase !== 'redirecting' && phase !== 'awaiting') || !sessionId) return;
     let cancelled = false;
     let inFlight = false;
+    let pollCount = 0;
+    const MAX_POLLS = 60;
 
     const tick = async () => {
-      if (inFlight) return;
+      if (inFlight || cancelled) return;
+      if (pollCount >= MAX_POLLS) return;
+      pollCount += 1;
       inFlight = true;
       try {
         const latest = await paymentService.getCheckoutSessionStatus(sessionId);
         if (cancelled) return;
 
-        if (latest.fulfillmentStatus === 'COMPLETED') {
+        if (latest.paymentStatus === 'COMPLETED' && latest.fulfillmentStatus === 'COMPLETED') {
           await onCompletedRef.current();
           if (!cancelled) setPhase('success');
         } else if (latest.paymentStatus === 'EXPIRED') {
           setPhase('expired');
-        } else if (latest.paymentStatus === 'CANCELLED' || latest.fulfillmentStatus === 'FAILED') {
+        } else if (
+          latest.paymentStatus === 'CANCELLED' ||
+          latest.paymentStatus === 'FAILED' ||
+          latest.fulfillmentStatus === 'FAILED'
+        ) {
           setPhase('failed');
         }
       } catch {
@@ -111,22 +127,65 @@ export function useCheckout({ onCompleted }: Options) {
       }
     };
 
+    const onVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void tick();
+      }
+    };
+
     const id = window.setInterval(() => void tick(), POLL_INTERVAL_MS);
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
     return () => {
       cancelled = true;
       window.clearInterval(id);
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
   }, [phase, sessionId]);
 
-  // Countdown timer to expiration
+  // Countdown timer to expiration synced to server expiresAt
   useEffect(() => {
-    if ((phase !== 'redirecting' && phase !== 'awaiting') || !expiresAt) return;
-    const update = () =>
-      setSecondsLeft(Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000)));
+    if ((phase !== 'redirecting' && phase !== 'awaiting') || !expiresAt || !sessionId) return;
+    let expiredChecked = false;
+
+    const update = () => {
+      const remaining = Math.max(
+        0,
+        Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000),
+      );
+      setSecondsLeft(remaining);
+      if (remaining === 0 && !expiredChecked) {
+        expiredChecked = true;
+        void paymentService
+          .getCheckoutSessionStatus(sessionId)
+          .then((latest) => {
+            if (latest.paymentStatus === 'COMPLETED' && latest.fulfillmentStatus === 'COMPLETED') {
+              void onCompletedRef.current();
+              setPhase('success');
+            } else if (
+              latest.paymentStatus !== 'APPROVED' &&
+              latest.paymentStatus !== 'CAPTURED'
+            ) {
+              setPhase('expired');
+            }
+          })
+          .catch(() => {
+            setPhase('expired');
+          });
+      }
+    };
+
     update();
     const id = window.setInterval(update, 1000);
-    return () => window.clearInterval(id);
-  }, [phase, expiresAt]);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [phase, expiresAt, sessionId]);
 
   return {
     phase,
@@ -134,6 +193,7 @@ export function useCheckout({ onCompleted }: Options) {
     order: legacyOrder,
     error,
     secondsLeft,
+    lastPackageId,
     start,
     reset,
   };

@@ -34,9 +34,15 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
   initialPackageId,
 }) => {
   const { coinPackages, refreshWallet } = useUser();
-  const { phase, session, error, start, reset } = useCheckout({
+  const { phase, session, error, secondsLeft, lastPackageId, start, reset } = useCheckout({
     onCompleted: refreshWallet,
   });
+
+  const formatCountdown = (totalSeconds: number) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
 
   // Auto-start when opened with a preselected package.
   const startedFor = useRef<string | null>(null);
@@ -90,8 +96,22 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
               Checkout opened in a new tab
             </strong>
           </div>
-          <p className={styles.subtext} style={{ maxWidth: '340px', margin: '0 auto 1.25rem', lineHeight: '1.5' }}>
-            Complete your payment on Beezora Labs. This window will automatically update as soon as your payment is confirmed.
+          <p className={styles.subtext} style={{ maxWidth: '340px', margin: '0 auto 0.85rem', lineHeight: '1.5' }}>
+            Complete your payment on the secure checkout page. This window will automatically update as soon as your payment is confirmed.
+          </p>
+          <p
+            style={{
+              fontSize: '0.95rem',
+              fontWeight: 700,
+              color: secondsLeft <= 30 ? '#fca5a5' : '#f472b6',
+              margin: '0 auto 0.65rem',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            Time remaining: {formatCountdown(secondsLeft)}
+          </p>
+          <p className={styles.subtext} style={{ fontSize: '0.82rem', margin: '0 auto 1.15rem', opacity: 0.85 }}>
+            Waiting for payment confirmation
           </p>
           {session?.checkoutUrl && (
             <a
@@ -130,24 +150,44 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
             ))}
             <CheckCircle size={56} className={styles.successIcon} />
           </div>
-          <h4>Payment confirmed!</h4>
-          <p>Your coin balance has been successfully credited.</p>
+          <h4>Payment Successful!</h4>
+          <p>Your wallet has been credited successfully.</p>
+          <button type="button" className={styles.primaryAction} onClick={handleClose}>
+            View Wallet
+          </button>
         </motion.div>
       );
     }
 
-    if (phase === 'expired' || phase === 'failed' || phase === 'error') {
+    if (phase === 'expired') {
+      return (
+        <div className={styles.successScreen}>
+          <AlertTriangle size={44} className={styles.warnIcon} />
+          <h4>Checkout Session Expired</h4>
+          <p className={styles.subtext} style={{ maxWidth: '340px', margin: '0 auto 1.15rem', lineHeight: '1.5' }}>
+            Your two-minute checkout window has expired. For security, this payment link is no longer valid. Please try again to generate a new secure checkout link.
+          </p>
+          <button
+            type="button"
+            className={styles.primaryAction}
+            onClick={() => (lastPackageId ? void start(lastPackageId) : retry())}
+          >
+            Try Again
+          </button>
+        </div>
+      );
+    }
+
+    if (phase === 'failed' || phase === 'error') {
       const text =
-        phase === 'expired'
-          ? 'This checkout expired. Please select a package to try again.'
-          : phase === 'failed'
-            ? 'The payment could not be completed. You have not been charged coins.'
-            : error;
+        phase === 'failed'
+          ? 'The payment could not be completed. You have not been charged coins.'
+          : error;
       return (
         <div className={styles.successScreen}>
           <AlertTriangle size={44} className={styles.warnIcon} />
           <p>{text}</p>
-          <button className={styles.primaryAction} onClick={retry}>
+          <button type="button" className={styles.primaryAction} onClick={retry}>
             Choose a package
           </button>
         </div>
