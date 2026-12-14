@@ -615,7 +615,12 @@ export const BookWizard: React.FC = () => {
                     for (let pIdx = 0; pIdx < converted.length; pIdx++) {
                         const contract = uploadContract.pages[pIdx];
                         setSubmitStatusText(`Uploading page ${pIdx + 1} of ${converted.length} for Chapter ${ch.chapterNo}...`);
-                        await chapterService.uploadPageToS3(contract.uploadUrl, converted[pIdx].file);
+                        await chapterService.uploadPageToS3(
+                            contract.uploadUrl,
+                            converted[pIdx].file,
+                            undefined,
+                            contract.contentType
+                        );
                     }
 
                     // Save pages metadata

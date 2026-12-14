@@ -298,7 +298,7 @@ export const chapterService = {
     getPageUploadUrls: async (
         chapterId: string,
         pages: Array<{ fileName: string; fileSize: number }>
-    ): Promise<{ chapterId: string; pages: Array<{ pageNumber: number; storageKey: string; uploadUrl: string; expiresIn: number }> }> => {
+    ): Promise<{ chapterId: string; pages: Array<{ pageNumber: number; storageKey: string; uploadUrl: string; contentType?: string; expiresIn: number }> }> => {
         const res = await api.post(
             `/chapters/${encodeURIComponent(chapterId)}/pages/upload-urls`,
             {
@@ -332,7 +332,8 @@ export const chapterService = {
     uploadPageToS3: async (
         uploadUrl: string,
         file: File,
-        onProgress?: (progress: { loaded: number; total: number; percentage: number }) => void
+        onProgress?: (progress: { loaded: number; total: number; percentage: number }) => void,
+        signedContentType?: string
     ): Promise<void> => {
         if (!uploadUrl) {
             throw new Error('Chapter page upload URL is missing or empty.');
@@ -341,8 +342,11 @@ export const chapterService = {
         await new Promise<void>((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open('PUT', uploadUrl, true);
-            // Must match the Content-Type the backend signed (image/png or image/webp).
-            xhr.setRequestHeader('Content-Type', /\.png$/i.test(file.name) ? 'image/png' : 'image/webp');
+            // Must match the exact Content-Type signed by the backend.
+            xhr.setRequestHeader(
+                'Content-Type',
+                signedContentType || (/\.png$/i.test(file.name) ? 'image/png' : 'image/webp')
+            );
             xhr.upload.onprogress = (event) => {
                 if (event.lengthComputable && event.total > 0) {
                     onProgress?.({
@@ -357,10 +361,22 @@ export const chapterService = {
                     onProgress?.({ loaded: file.size, total: file.size, percentage: 100 });
                     resolve();
                 } else {
-                    reject(new Error(`WebP page upload failed with status ${xhr.status}: ${xhr.statusText}`));
+                    const codeMatch = xhr.responseText?.match(/<Code>([^<]+)<\/Code>/);
+                    const msgMatch = xhr.responseText?.match(/<Message>([^<]+)<\/Message>/);
+                    const detail = [codeMatch?.[1], msgMatch?.[1]].filter(Boolean).join(': ');
+                    reject(
+                        new Error(
+                            `R2 page upload failed with status ${xhr.status}${detail ? ` (${detail})` : xhr.statusText ? ` (${xhr.statusText})` : ''}`
+                        )
+                    );
                 }
             };
-            xhr.onerror = () => reject(new Error('Network error during chapter page upload.'));
+            xhr.onerror = () =>
+                reject(
+                    new Error(
+                        'R2 CORS or network error during chapter page upload. Verify Cloudflare R2 CORS AllowedOrigins includes this origin, PUT/OPTIONS methods, and Content-Type header.'
+                    )
+                );
             xhr.send(file);
         });
     },

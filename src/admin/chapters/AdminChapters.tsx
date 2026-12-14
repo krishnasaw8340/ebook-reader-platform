@@ -424,11 +424,16 @@ export const AdminChapters: React.FC = () => {
                     setSelectedPages((current) => current.map((page, pageIndex) =>
                         pageIndex === index ? { ...page, status: 'uploading' } : page
                     ));
-                    await chapterService.uploadPageToS3(contract.uploadUrl, converted[index].file, (progress) => {
-                        setSelectedPages((current) => current.map((page, pageIndex) =>
-                            pageIndex === index ? { ...page, progress: progress.percentage } : page
-                        ));
-                    });
+                    await chapterService.uploadPageToS3(
+                        contract.uploadUrl,
+                        converted[index].file,
+                        (progress) => {
+                            setSelectedPages((current) => current.map((page, pageIndex) =>
+                                pageIndex === index ? { ...page, progress: progress.percentage } : page
+                            ));
+                        },
+                        contract.contentType
+                    );
                     setSelectedPages((current) => current.map((page, pageIndex) =>
                         pageIndex === index ? { ...page, status: 'uploaded', progress: 100 } : page
                     ));

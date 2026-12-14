@@ -453,10 +453,13 @@ export const bookService = {
                     if (onProgress) onProgress(100);
                     resolve();
                 } else {
+                    const codeMatch = xhr.responseText?.match(/<Code>([^<]+)<\/Code>/);
+                    const msgMatch = xhr.responseText?.match(/<Message>([^<]+)<\/Message>/);
+                    const detail = [codeMatch?.[1], msgMatch?.[1]].filter(Boolean).join(': ');
                     reject({
                         status: xhr.status,
                         statusText: xhr.statusText,
-                        message: `S3 storage upload rejected with status ${xhr.status}: ${xhr.statusText || 'Forbidden / Bad Request'}`,
+                        message: `R2 storage upload rejected with status ${xhr.status}${detail ? ` (${detail})` : xhr.statusText ? ` (${xhr.statusText})` : ''}.`,
                     });
                 }
             };
@@ -464,7 +467,7 @@ export const bookService = {
             xhr.onerror = () => {
                 reject({
                     status: 0,
-                    message: 'Network error occurred while uploading cover to storage. Check S3 CORS and network connection.',
+                    message: 'R2 CORS or network error occurred while uploading cover. Verify Cloudflare R2 CORS AllowedOrigins includes this origin, PUT/OPTIONS methods, and Content-Type header.',
                 });
             };
 
