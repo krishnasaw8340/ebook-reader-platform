@@ -13,8 +13,14 @@ import styles from './Wallet.module.css';
 export const Wallet: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { wallet, coinTransactions, coinPackages, refreshWallet } = useUser();
+  const { wallet, coinTransactions, coinPackages, refreshWallet, ensureWalletDetails, ensurePackages } = useUser();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void ensureWalletDetails();
+    void ensurePackages();
+  }, [isAuthenticated, ensureWalletDetails, ensurePackages]);
   const [checkoutPackageId, setCheckoutPackageId] = useState<string | null>(null);
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);

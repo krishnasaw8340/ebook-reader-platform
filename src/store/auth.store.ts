@@ -8,6 +8,27 @@ import {
     type VerifyEmailPayload,
     type ResetPasswordPayload
 } from '../services/authApi';
+import { clearUserQueries } from '../lib/queryClient';
+
+const areUsersEqual = (a: JwtUser | null, b: JwtUser | null): boolean => {
+    if (a === b) return true;
+    if (!a || !b) return false;
+    const rolesA = a.roles || [];
+    const rolesB = b.roles || [];
+    if (rolesA.length !== rolesB.length || rolesA.some((r, i) => r !== rolesB[i])) {
+        return false;
+    }
+    return (
+        a.userId === b.userId &&
+        a.id === b.id &&
+        a.email === b.email &&
+        a.username === b.username &&
+        a.fullName === b.fullName &&
+        a.avatarUrl === b.avatarUrl &&
+        a.isEmailVerified === b.isEmailVerified &&
+        a.status === b.status
+    );
+};
 
 export interface AuthState {
     user: JwtUser | null;
@@ -27,7 +48,11 @@ export interface AuthState {
     // Authentication flow helpers
     initAuth: () => Promise<void>;
     login: (payload: LoginPayload) => Promise<JwtUser>;
-    register: (payload: RegisterPayload) => Promise<{ message: string; email: string }>;
+    register: (payload: RegisterPayload) => Promise<{
+        message: string;
+        email: string;
+        emailVerificationRequired?: boolean;
+    }>;
     verifyEmail: (payload: VerifyEmailPayload) => Promise<{ message: string }>;
     resendVerificationOtp: (email: string) => Promise<{ message: string }>;
     forgotPassword: (email: string) => Promise<{ message: string }>;
@@ -69,6 +94,7 @@ export const useAuthStore = create<AuthState>()(
                 },
 
                 clearAuth: () => {
+                    clearUserQueries();
                     set({
                         user: null,
                         accessToken: null,
@@ -142,8 +168,10 @@ export const useAuthStore = create<AuthState>()(
                                 }
                             }
 
+                            const prevUser = get().user;
+                            const nextUser = areUsersEqual(prevUser, profile) ? prevUser : profile;
                             set({
-                                user: profile,
+                                user: nextUser,
                                 accessToken: token,
                                 isAuthenticated: Boolean(token),
                                 isLoading: false,

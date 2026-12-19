@@ -57,7 +57,11 @@ export interface JwtUser {
 
 export const authApi = {
     register: async (payload: RegisterPayload) => {
-        const response = await api.post<{ message: string; email: string }>('/auth/register', payload);
+        const response = await api.post<{
+            message: string;
+            email: string;
+            emailVerificationRequired?: boolean;
+        }>('/auth/register', payload);
         return response.data;
     },
 

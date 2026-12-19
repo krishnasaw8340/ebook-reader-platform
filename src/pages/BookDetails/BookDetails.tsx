@@ -42,8 +42,14 @@ export const BookDetails: React.FC = () => {
     purchaseBook,
     isChapterUnlocked,
     unlockChapter,
+    ensureEntitlements,
   } = useUser();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void ensureEntitlements();
+  }, [isAuthenticated, ensureEntitlements]);
 
   const [selectedBookId, setSelectedBookId] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'chapters' | 'volumes' | 'preview'>('chapters');

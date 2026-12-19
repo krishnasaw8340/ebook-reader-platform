@@ -15,7 +15,11 @@ export interface AuthContextType {
     isLoading: boolean;
     isAdmin: boolean;
     login: (payload: LoginPayload) => Promise<JwtUser>;
-    register: (payload: RegisterPayload) => Promise<{ message: string; email: string }>;
+    register: (payload: RegisterPayload) => Promise<{
+        message: string;
+        email: string;
+        emailVerificationRequired?: boolean;
+    }>;
     verifyEmail: (payload: VerifyEmailPayload) => Promise<{ message: string }>;
     resendVerificationOtp: (email: string) => Promise<{ message: string }>;
     forgotPassword: (email: string) => Promise<{ message: string }>;

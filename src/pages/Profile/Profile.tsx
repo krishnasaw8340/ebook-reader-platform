@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Award,
@@ -26,8 +26,13 @@ const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 
 export const Profile: React.FC = () => {
     const navigate = useNavigate();
-    const { currentUser, wallet, coinTransactions, readingProgress } = useUser();
+    const { currentUser, wallet, coinTransactions, readingProgress, ensureWalletDetails } = useUser();
     const { user, isAuthenticated, isAdmin, logout, logoutAll } = useAuth();
+
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        void ensureWalletDetails();
+    }, [isAuthenticated, ensureWalletDetails]);
 
     const totalReadCount = readingProgress.length;
 

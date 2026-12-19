@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   User,
   BookSeries,
@@ -18,6 +19,8 @@ import { bookService } from '../services/bookService';
 import { chapterService } from '../services/chapterService';
 import { walletService, type UnlockOutcome } from '../services/walletService';
 import { useAuthStore } from '../store/auth.store';
+import { STALE_TIMES } from '../lib/queryClient';
+import { queryKeys } from '../lib/queryKeys';
 
 interface UserContextType {
   currentUser: User | null;
@@ -40,8 +43,14 @@ interface UserContextType {
   isChapterUnlocked: (chapterId: string) => boolean;
   /** Spends coins server-side; resolves with the outcome. */
   unlockChapter: (chapterId: string) => Promise<UnlockOutcome>;
-  /** Re-fetch balance, transactions and packages from the server. */
+  /** Re-fetch balance and any loaded wallet/entitlement data from the server. */
   refreshWallet: () => Promise<void>;
+  /** Lazily load transaction history (Wallet & Profile pages). */
+  ensureWalletDetails: () => Promise<void>;
+  /** Lazily load active coin packages (Wallet page & Recharge modal). */
+  ensurePackages: () => Promise<void>;
+  /** Lazily load purchased books & chapter unlocks (BookDetails & Reader). */
+  ensureEntitlements: () => Promise<void>;
   toggleBookmark: (seriesId: string) => void;
   saveProgress: (
     bookId: string,
@@ -63,17 +72,18 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // All state starts empty — populated from API
-  const [currentUser] = useState<User | null>(null);
-  const [bookSeries, setBookSeries] = useState<BookSeries[]>([]);
-  const [books, setBooks] = useState<Book[]>([]);
-  const [chapters, setChapters] = useState<Chapter[]>([]);
-  const [loading, setLoading] = useState(true);
+const EMPTY_SERIES: BookSeries[] = [];
+const EMPTY_BOOKS: Book[] = [];
+const EMPTY_CHAPTERS: Chapter[] = [];
+const EMPTY_TRANSACTIONS: CoinTransaction[] = [];
+const EMPTY_PACKAGES: CoinPackage[] = [];
+const EMPTY_UNLOCKS: ChapterUnlock[] = [];
+const EMPTY_PURCHASES: string[] = [];
 
-  // User-specific state (these will eventually come from APIs too)
-  const [chapterUnlocks, setChapterUnlocks] = useState<ChapterUnlock[]>([]);
-  const [bookPurchases, setBookPurchases] = useState<string[]>([]);
+export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const queryClient = useQueryClient();
+  // All state starts empty — populated from API via TanStack Query
+  const [currentUser] = useState<User | null>(null);
 
   const [userLibrary, setUserLibrary] = useState<UserLibrary[]>(() => {
     const saved = localStorage.getItem('ky_user_library');
@@ -85,13 +95,23 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return saved ? JSON.parse(saved) : [];
   });
 
-  const authUser = useAuthStore((state) => state.user);
+  const userId = useAuthStore((state) => state.user?.userId || state.user?.id || '');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const canQueryUser = isAuthenticated && Boolean(userId);
 
-  // Wallet data is server-authoritative (never persisted client-side).
-  const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [coinTransactions, setCoinTransactions] = useState<CoinTransaction[]>([]);
-  const [coinPackages, setCoinPackages] = useState<CoinPackage[]>([]);
+  // Lazy enablement flags so non-homepage wallet/entitlement endpoints are not
+  // fetched on initial homepage load.
+  const [walletDetailsEnabled, setWalletDetailsEnabled] = useState(false);
+  const [packagesEnabled, setPackagesEnabled] = useState(false);
+  const [entitlementsEnabled, setEntitlementsEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!canQueryUser) {
+      setWalletDetailsEnabled(false);
+      setPackagesEnabled(false);
+      setEntitlementsEnabled(false);
+    }
+  }, [canQueryUser]);
 
   const [paymentOrders] = useState<PaymentOrder[]>(() => {
     const saved = localStorage.getItem('ky_payment_orders');
@@ -103,87 +123,138 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return saved ? JSON.parse(saved) : [];
   });
 
-  // Fetch catalog data from backend APIs on mount
-  useEffect(() => {
-    const fetchCatalog = async () => {
-      setLoading(true);
-      try {
-        const [seriesResult, booksResult, chaptersResult] = await Promise.allSettled([
-          seriesService.getAll(),
-          bookService.getAll(),
-          chapterService.getAll(),
-        ]);
-        const seriesData = seriesResult.status === 'fulfilled' ? seriesResult.value : [];
-        const booksData = booksResult.status === 'fulfilled' ? booksResult.value : [];
-        const chaptersData = chaptersResult.status === 'fulfilled' ? chaptersResult.value : [];
+  // Catalog queries — deduplicated & cached across the app
+  const seriesQuery = useQuery({
+    queryKey: queryKeys.catalog.series,
+    queryFn: () => seriesService.getAll(),
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
-        if (seriesResult.status === 'rejected') console.error('[UserContext] Failed to load series:', seriesResult.reason);
-        if (booksResult.status === 'rejected') console.error('[UserContext] Failed to load books:', booksResult.reason);
-        if (chaptersResult.status === 'rejected') console.error('[UserContext] Failed to load chapters:', chaptersResult.reason);
+  const booksQuery = useQuery({
+    queryKey: queryKeys.catalog.books,
+    queryFn: () => bookService.getAll(),
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
-        const enrichedSeries = seriesData.map((s) => {
-          if (!s.cover_image) {
-            const childBook = booksData.find(
-              (b) => (b.series_id === s.id || (b as any).seriesId === s.id) && (b.coverUrl || b.cover_image)
-            );
-            if (childBook) {
-              return { ...s, cover_image: childBook.coverUrl || childBook.cover_image };
-            }
-          }
-          return s;
-        });
+  const chaptersQuery = useQuery({
+    queryKey: queryKeys.catalog.chapters,
+    queryFn: () => chapterService.getAll(),
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
-        setBookSeries(enrichedSeries);
-        setBooks(booksData);
-        setChapters(chaptersData);
-      } catch (err) {
-        console.error('[UserContext] Failed to fetch catalog data:', err);
-        setBookSeries([]);
-        setBooks([]);
-        setChapters([]);
-      } finally {
-        setLoading(false);
+  const books = booksQuery.data ?? EMPTY_BOOKS;
+  const chapters = chaptersQuery.data ?? EMPTY_CHAPTERS;
+  const loading = seriesQuery.isLoading || booksQuery.isLoading || chaptersQuery.isLoading;
+
+  const bookSeries = useMemo(() => {
+    const rawSeries = seriesQuery.data ?? EMPTY_SERIES;
+    if (rawSeries.length === 0 || books.length === 0) return rawSeries;
+    return rawSeries.map((s) => {
+      if (!s.cover_image) {
+        const childBook = books.find(
+          (b) => (b.series_id === s.id || (b as any).seriesId === s.id) && (b.coverUrl || b.cover_image)
+        );
+        if (childBook) {
+          return { ...s, cover_image: childBook.coverUrl || childBook.cover_image };
+        }
       }
-    };
+      return s;
+    });
+  }, [seriesQuery.data, books]);
 
-    fetchCatalog();
-  }, []);
+  // Wallet balance — keyed strictly by userId (fixes duplicate fetch caused by
+  // new authUser object references after initAuth/getMe).
+  const balanceQuery = useQuery({
+    queryKey: queryKeys.wallet.balance(userId),
+    queryFn: () => walletService.getBalance(),
+    enabled: canQueryUser,
+    staleTime: STALE_TIMES.USER_DYNAMIC,
+  });
+
+  const transactionsQuery = useQuery({
+    queryKey: queryKeys.wallet.transactions(userId),
+    queryFn: () => walletService.getTransactions(),
+    enabled: canQueryUser && walletDetailsEnabled,
+    staleTime: STALE_TIMES.USER_DETAILS,
+  });
+
+  const packagesQuery = useQuery({
+    queryKey: queryKeys.wallet.packages(userId),
+    queryFn: () => walletService.getPackages(),
+    enabled: canQueryUser && packagesEnabled,
+    staleTime: STALE_TIMES.METADATA,
+  });
+
+  const unlocksQuery = useQuery({
+    queryKey: queryKeys.wallet.unlocks(userId),
+    queryFn: () => walletService.getUnlocks(userId),
+    enabled: canQueryUser && entitlementsEnabled,
+    staleTime: STALE_TIMES.USER_DETAILS,
+  });
+
+  const bookPurchasesQuery = useQuery({
+    queryKey: queryKeys.wallet.bookPurchases(userId),
+    queryFn: () => walletService.getBookPurchases(),
+    enabled: canQueryUser && entitlementsEnabled,
+    staleTime: STALE_TIMES.USER_DETAILS,
+  });
+
+  const wallet: Wallet | null = useMemo(() => {
+    if (!canQueryUser || balanceQuery.data === undefined) return null;
+    return {
+      id: userId,
+      user_id: userId,
+      balance: balanceQuery.data,
+      created_at: '',
+    };
+  }, [canQueryUser, userId, balanceQuery.data]);
+
+  const coinTransactions = canQueryUser ? (transactionsQuery.data ?? EMPTY_TRANSACTIONS) : EMPTY_TRANSACTIONS;
+  const coinPackages = canQueryUser ? (packagesQuery.data ?? EMPTY_PACKAGES) : EMPTY_PACKAGES;
+  const chapterUnlocks = canQueryUser ? (unlocksQuery.data ?? EMPTY_UNLOCKS) : EMPTY_UNLOCKS;
+  const bookPurchases = canQueryUser ? (bookPurchasesQuery.data ?? EMPTY_PURCHASES) : EMPTY_PURCHASES;
+
+  const ensureWalletDetails = useCallback(async () => {
+    if (!canQueryUser) return;
+    setWalletDetailsEnabled(true);
+    await queryClient.prefetchQuery({
+      queryKey: queryKeys.wallet.transactions(userId),
+      queryFn: () => walletService.getTransactions(),
+      staleTime: STALE_TIMES.USER_DETAILS,
+    });
+  }, [canQueryUser, userId, queryClient]);
+
+  const ensurePackages = useCallback(async () => {
+    if (!canQueryUser) return;
+    setPackagesEnabled(true);
+    await queryClient.prefetchQuery({
+      queryKey: queryKeys.wallet.packages(userId),
+      queryFn: () => walletService.getPackages(),
+      staleTime: STALE_TIMES.METADATA,
+    });
+  }, [canQueryUser, userId, queryClient]);
+
+  const ensureEntitlements = useCallback(async () => {
+    if (!canQueryUser) return;
+    setEntitlementsEnabled(true);
+    await Promise.allSettled([
+      queryClient.prefetchQuery({
+        queryKey: queryKeys.wallet.unlocks(userId),
+        queryFn: () => walletService.getUnlocks(userId),
+        staleTime: STALE_TIMES.USER_DETAILS,
+      }),
+      queryClient.prefetchQuery({
+        queryKey: queryKeys.wallet.bookPurchases(userId),
+        queryFn: () => walletService.getBookPurchases(),
+        staleTime: STALE_TIMES.USER_DETAILS,
+      }),
+    ]);
+  }, [canQueryUser, userId, queryClient]);
 
   const refreshWallet = useCallback(async () => {
-    if (!isAuthenticated || !authUser) {
-      setWallet(null);
-      setCoinTransactions([]);
-      setCoinPackages([]);
-      setChapterUnlocks([]);
-      setBookPurchases([]);
-      return;
-    }
-    const [balanceResult, txResult, packagesResult, unlocksResult, bookPurchasesResult] = await Promise.allSettled([
-      walletService.getBalance(),
-      walletService.getTransactions(),
-      walletService.getPackages(),
-      walletService.getUnlocks(authUser.userId),
-      walletService.getBookPurchases(),
-    ]);
-    if (balanceResult.status === 'fulfilled') {
-      setWallet({
-        id: authUser.userId,
-        user_id: authUser.userId,
-        balance: balanceResult.value,
-        created_at: '',
-      });
-    } else {
-      console.error('[UserContext] Failed to load wallet:', balanceResult.reason);
-    }
-    if (txResult.status === 'fulfilled') setCoinTransactions(txResult.value);
-    if (packagesResult.status === 'fulfilled') setCoinPackages(packagesResult.value);
-    if (unlocksResult.status === 'fulfilled') setChapterUnlocks(unlocksResult.value);
-    if (bookPurchasesResult.status === 'fulfilled') setBookPurchases(bookPurchasesResult.value);
-  }, [isAuthenticated, authUser]);
-
-  useEffect(() => {
-    void refreshWallet();
-  }, [refreshWallet]);
+    if (!canQueryUser) return;
+    await queryClient.invalidateQueries({ queryKey: ['wallet', userId] });
+  }, [canQueryUser, userId, queryClient]);
 
   // Sync user-specific state to local storage
   useEffect(() => {
@@ -203,7 +274,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [paymentTransactions]);
 
   // Unlocked check helper (server enforces; this only drives the UI)
-  const isBookUnlocked = (bookId: string): boolean => {
+  const isBookUnlocked = useCallback((bookId: string): boolean => {
     const b = books.find(item => item.id === bookId);
     if (!b) return false;
     if (useAuthStore.getState().isAdmin()) return true;
@@ -211,17 +282,20 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const price = Number(b.coin_price ?? (b as any).coinPrice ?? 0);
     if (pricing !== 'PER_BOOK' || price <= 0) return true;
     return bookPurchases.includes(bookId);
-  };
+  }, [books, bookPurchases]);
 
-  const purchaseBook = async (bookId: string): Promise<UnlockOutcome> => {
-    if (!isAuthenticated || !authUser) return 'error';
+  const purchaseBook = useCallback(async (bookId: string): Promise<UnlockOutcome> => {
+    if (!canQueryUser) return 'error';
     if (isBookUnlocked(bookId)) return 'unlocked';
     const outcome = await walletService.purchaseBook(bookId);
-    if (outcome === 'unlocked') await refreshWallet();
+    if (outcome === 'unlocked') {
+      setEntitlementsEnabled(true);
+      await refreshWallet();
+    }
     return outcome;
-  };
+  }, [canQueryUser, isBookUnlocked, refreshWallet]);
 
-  const isChapterUnlocked = (chapterId: string): boolean => {
+  const isChapterUnlocked = useCallback((chapterId: string): boolean => {
     const ch = chapters.find(c => c.id === chapterId);
     if (!ch) return false;
 
@@ -247,19 +321,22 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       (parentBookId ? bookPurchases.includes(parentBookId) : false) ||
       chapterUnlocks.some(u => u.chapter_id === chapterId)
     );
-  };
+  }, [chapters, books, bookPurchases, chapterUnlocks]);
 
   // Chapter unlock: the server debits coins atomically and records the ledger
-  const unlockChapter = async (chapterId: string): Promise<UnlockOutcome> => {
-    if (!isAuthenticated || !authUser) return 'error';
+  const unlockChapter = useCallback(async (chapterId: string): Promise<UnlockOutcome> => {
+    if (!canQueryUser) return 'error';
     if (isChapterUnlocked(chapterId)) return 'unlocked';
     const outcome = await walletService.unlockChapter(chapterId);
-    if (outcome === 'unlocked') await refreshWallet();
+    if (outcome === 'unlocked') {
+      setEntitlementsEnabled(true);
+      await refreshWallet();
+    }
     return outcome;
-  };
+  }, [canQueryUser, isChapterUnlocked, refreshWallet]);
 
   // Series bookmark toggle
-  const toggleBookmark = (seriesId: string) => {
+  const toggleBookmark = useCallback((seriesId: string) => {
     if (!currentUser) return;
     
     const seriesBooks = books.filter(b => b.series_id === seriesId);
@@ -280,10 +357,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       setUserLibrary(prev => [...prev, newLib]);
     }
-  };
+  }, [currentUser, books, userLibrary]);
 
   // Save chapter reading progress
-  const saveProgress = (
+  const saveProgress = useCallback((
     bookId: string,
     chapterId: string,
     progressPercent = 0,
@@ -312,14 +389,14 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       setReadingProgress(prev => [...prev, updatedRow]);
     }
-  };
+  }, [currentUser, readingProgress]);
 
   // Creator Studio Publishing — creates real API records now
-  const publishBook = async (
+  const publishBook = useCallback(async (
     seriesTitle: string,
     bookTitle: string,
     chapterTitle: string,
-    pagesCount: number,
+    _pagesCount: number,
     cost: number
   ) => {
     try {
@@ -351,62 +428,94 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         published: true,
       });
 
-      // Refresh state from what was created
-      setBookSeries(prev => [newSeries, ...prev]);
-      setBooks(prev => [newBook, ...prev]);
-      setChapters(prev => [newChapter, ...prev]);
+      // Update cached catalog queries cleanly
+      queryClient.setQueryData<BookSeries[]>(queryKeys.catalog.series, (prev) => [newSeries, ...(prev ?? [])]);
+      queryClient.setQueryData<Book[]>(queryKeys.catalog.books, (prev) => [newBook, ...(prev ?? [])]);
+      queryClient.setQueryData<Chapter[]>(queryKeys.catalog.chapters, (prev) => [newChapter, ...(prev ?? [])]);
     } catch (err) {
       console.error('[UserContext] Failed to publish book via API:', err);
     }
-  };
+  }, [queryClient]);
 
-  const deleteBookSeries = async (seriesId: string) => {
+  const deleteBookSeries = useCallback(async (seriesId: string) => {
     try {
       await seriesService.delete(seriesId);
-      setBookSeries(prev => prev.filter(s => s.id !== seriesId));
       const relatedBookIds = books.filter(b => b.series_id === seriesId).map(b => b.id);
-      setBooks(prev => prev.filter(b => b.series_id !== seriesId));
-      setChapters(prev => prev.filter(c => !relatedBookIds.includes(c.book_id)));
+      queryClient.setQueryData<BookSeries[]>(queryKeys.catalog.series, (prev) => (prev ?? []).filter(s => s.id !== seriesId));
+      queryClient.setQueryData<Book[]>(queryKeys.catalog.books, (prev) => (prev ?? []).filter(b => b.series_id !== seriesId));
+      queryClient.setQueryData<Chapter[]>(queryKeys.catalog.chapters, (prev) => (prev ?? []).filter(c => !relatedBookIds.includes(c.book_id)));
     } catch (err) {
       console.error('[UserContext] Failed to delete series:', err);
     }
-  };
+  }, [books, queryClient]);
 
-  const toggleSeriesStatus = async (seriesId: string) => {
+  const toggleSeriesStatus = useCallback(async (seriesId: string) => {
     try {
       const updated = await seriesService.toggleStatus(seriesId);
-      setBookSeries(prev => prev.map(s => s.id === seriesId ? updated : s));
+      queryClient.setQueryData<BookSeries[]>(queryKeys.catalog.series, (prev) => (prev ?? []).map(s => s.id === seriesId ? updated : s));
     } catch (err) {
       console.error('[UserContext] Failed to toggle series status:', err);
     }
-  };
+  }, [queryClient]);
+
+  const contextValue = useMemo<UserContextType>(() => ({
+    currentUser,
+    bookSeries,
+    books,
+    chapters,
+    chapterUnlocks,
+    userLibrary,
+    readingProgress,
+    wallet,
+    coinTransactions,
+    coinPackages,
+    paymentOrders,
+    paymentTransactions,
+    loading,
+    isBookUnlocked,
+    purchaseBook,
+    isChapterUnlocked,
+    unlockChapter,
+    refreshWallet,
+    ensureWalletDetails,
+    ensurePackages,
+    ensureEntitlements,
+    toggleBookmark,
+    saveProgress,
+    publishBook,
+    deleteBookSeries,
+    toggleSeriesStatus,
+  }), [
+    currentUser,
+    bookSeries,
+    books,
+    chapters,
+    chapterUnlocks,
+    userLibrary,
+    readingProgress,
+    wallet,
+    coinTransactions,
+    coinPackages,
+    paymentOrders,
+    paymentTransactions,
+    loading,
+    isBookUnlocked,
+    purchaseBook,
+    isChapterUnlocked,
+    unlockChapter,
+    refreshWallet,
+    ensureWalletDetails,
+    ensurePackages,
+    ensureEntitlements,
+    toggleBookmark,
+    saveProgress,
+    publishBook,
+    deleteBookSeries,
+    toggleSeriesStatus,
+  ]);
 
   return (
-    <UserContext.Provider value={{
-      currentUser,
-      bookSeries,
-      books,
-      chapters,
-      chapterUnlocks,
-      userLibrary,
-      readingProgress,
-      wallet,
-      coinTransactions,
-      coinPackages,
-      paymentOrders,
-      paymentTransactions,
-      loading,
-      isBookUnlocked,
-      purchaseBook,
-      isChapterUnlocked,
-      unlockChapter,
-      refreshWallet,
-      toggleBookmark,
-      saveProgress,
-      publishBook,
-      deleteBookSeries,
-      toggleSeriesStatus
-    }}>
+    <UserContext.Provider value={contextValue}>
       {children}
     </UserContext.Provider>
   );

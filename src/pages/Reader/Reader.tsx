@@ -37,8 +37,14 @@ export const Reader: React.FC = () => {
     readingProgress, 
     saveProgress, 
     userLibrary, 
-    toggleBookmark 
+    toggleBookmark,
+    ensureEntitlements,
   } = useUser();
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void ensureEntitlements();
+  }, [isAuthenticated, ensureEntitlements]);
 
   const [pageNum, setPageNum] = useState(1);
   const [brightness, setBrightness] = useState<'normal' | 'oled' | 'dim' | 'sepia'>('normal');

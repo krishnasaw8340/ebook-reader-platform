@@ -1,41 +1,47 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Search, Coins, Plus, User, Bookmark, Sparkles, LogOut, Shield, ArrowLeft, X, Flame } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { libraryService, type AppNotificationItem } from '../../services/libraryService';
+import { STALE_TIMES } from '../../lib/queryClient';
+import { queryKeys } from '../../lib/queryKeys';
 import { ThemeToggle } from '../common/ThemeToggle';
 import styles from './Layout.module.css';
 
 export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearchTrigger }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { wallet, bookSeries, userLibrary } = useUser();
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const userId = user?.userId || user?.id || '';
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [notifications, setNotifications] = useState<AppNotificationItem[]>([]);
   
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
+  const unreadCountQuery = useQuery({
+    queryKey: queryKeys.user.unreadCount(userId),
+    queryFn: () => libraryService.getUnreadCount(),
+    enabled: Boolean(isAuthenticated && userId),
+    staleTime: STALE_TIMES.USER_DYNAMIC,
+  });
+  const unreadCount = isAuthenticated && userId ? (unreadCountQuery.data ?? 0) : 0;
+
   useEffect(() => {
     if (!isAuthenticated) {
-      setUnreadCount(0);
       setNotifications([]);
-      return;
     }
-    libraryService
-      .getUnreadCount()
-      .then((c) => setUnreadCount(c))
-      .catch(() => {});
-  }, [isAuthenticated, location.pathname]);
+  }, [isAuthenticated]);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -303,7 +309,9 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                             type="button"
                             onClick={async () => {
                               await libraryService.markAllNotificationsRead();
-                              setUnreadCount(0);
+                              if (userId) {
+                                queryClient.setQueryData(queryKeys.user.unreadCount(userId), 0);
+                              }
                               setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
                             }}
                             style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer' }}
@@ -324,7 +332,12 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                               onClick={async () => {
                                 if (!n.isRead) {
                                   await libraryService.markNotificationRead(n.id);
-                                  setUnreadCount((c) => Math.max(0, c - 1));
+                                  if (userId) {
+                                    queryClient.setQueryData<number>(
+                                      queryKeys.user.unreadCount(userId),
+                                      (c) => Math.max(0, (c ?? 0) - 1),
+                                    );
+                                  }
                                   setNotifications((prev) =>
                                     prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)),
                                   );

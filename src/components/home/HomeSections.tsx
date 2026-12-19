@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   Award,
   BookOpen,
@@ -14,20 +15,57 @@ import {
 } from 'lucide-react';
 import {
   homeService,
-  type ComingSoonItem,
   type ContinueReadingItem,
-  type FeaturedSeriesItem,
   type HomePeriod,
   type LatestUpdateItem,
-  type MostReviewedSeriesItem,
-  type TopRatedItem,
-  type TrendingSeriesItem,
 } from '../../services/homeService';
 import { useAuthStore } from '../../store/auth.store';
 import { useUser } from '../../contexts/UserContext';
 import { catalogService, type DiscoveryCategoryItem } from '../../services/catalogService';
+import { STALE_TIMES } from '../../lib/queryClient';
+import { queryKeys } from '../../lib/queryKeys';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from '../../pages/Home/Home.module.css';
+
+export const DeferredSection: React.FC<{
+  children: React.ReactNode;
+  minHeight?: number;
+  rootMargin?: string;
+}> = ({ children, minHeight = 220, rootMargin = '400px' }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === 'undefined',
+  );
+
+  useEffect(() => {
+    if (visible) return;
+    const node = ref.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible, rootMargin]);
+
+  if (visible) return <>{children}</>;
+  return <div ref={ref} style={{ minHeight }} aria-hidden="true" />;
+};
+
+const useDiscoveryCategories = () =>
+  useQuery({
+    queryKey: queryKeys.catalog.discovery,
+    queryFn: () => catalogService.getDiscoveryCategories(),
+    staleTime: STALE_TIMES.METADATA,
+  });
 
 const PERIOD_OPTIONS: Array<{ value: HomePeriod; label: string }> = [
   { value: 'today', label: 'Today' },
@@ -71,21 +109,11 @@ const GridSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => (
 
 export const FeaturedSeriesSection: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<FeaturedSeriesItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    homeService
-      .getFeaturedSeries()
-      .then((data) => active && setItems(data))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: items = [], isLoading: loading, isError: error } = useQuery({
+    queryKey: queryKeys.home.featuredSeries,
+    queryFn: () => homeService.getFeaturedSeries(),
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
   if (!loading && !error && items.length === 0) return null;
 
@@ -143,28 +171,17 @@ export const FeaturedSeriesSection: React.FC = () => {
 
 export const ContinueReadingSection: React.FC = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuthStore();
-  const [items, setItems] = useState<ContinueReadingItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const userId = useAuthStore((s) => s.user?.userId || s.user?.id || '');
+  const enabled = isAuthenticated && Boolean(userId);
+  const { data: items = [], isLoading: loading } = useQuery({
+    queryKey: queryKeys.user.continueReading(userId, 10),
+    queryFn: () => homeService.getContinueReading(10),
+    enabled,
+    staleTime: STALE_TIMES.USER_DYNAMIC,
+  });
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setItems([]);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    homeService
-      .getContinueReading(10)
-      .then((data) => active && setItems(data))
-      .catch(() => active && setItems([]))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated]);
-
-  if (!isAuthenticated || (!loading && items.length === 0)) return null;
+  if (!enabled || (!loading && items.length === 0)) return null;
 
   const handleResume = (item: ContinueReadingItem) => {
     if (item.isLocked) {
@@ -236,23 +253,11 @@ export const ContinueReadingSection: React.FC = () => {
 export const TrendingNowSection: React.FC = () => {
   const navigate = useNavigate();
   const [period, setPeriod] = useState<HomePeriod>('week');
-  const [items, setItems] = useState<TrendingSeriesItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(false);
-    homeService
-      .getTrending(period, 10)
-      .then((data) => active && setItems(data))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [period]);
+  const { data: items = [], isLoading: loading, isError: error } = useQuery({
+    queryKey: queryKeys.home.trending(period, 10),
+    queryFn: () => homeService.getTrending(period, 10),
+    staleTime: STALE_TIMES.HOME_DYNAMIC,
+  });
 
   return (
     <section id="trending-now" className={styles.section}>
@@ -332,83 +337,42 @@ export const TrendingNowSection: React.FC = () => {
 export const LatestUpdatesSection: React.FC = () => {
   const navigate = useNavigate();
   const { books, chapters } = useUser();
-  const [items, setItems] = useState<LatestUpdateItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { data: remoteItems, isLoading: loading, isError } = useQuery({
+    queryKey: queryKeys.home.latestUpdates(4, 1),
+    queryFn: () => homeService.getLatestUpdates(4, 1),
+    staleTime: STALE_TIMES.HOME_DYNAMIC,
+  });
 
-  useEffect(() => {
-    let active = true;
-    homeService
-      .getLatestUpdates(4, 1)
-      .then((data) => {
-        if (!active) return;
-        if (data.length > 0) {
-          setItems(data);
-        } else if (chapters.length > 0) {
-          const bookById = new Map(books.map((b) => [b.id, b]));
-          const fallback = [...chapters]
-            .filter((ch) => ch.published !== false)
-            .sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime())
-            .slice(0, 4)
-            .map((ch) => {
-              const parentBook = bookById.get(ch.book_id || (ch as any).bookId);
-              return {
-                bookId: parentBook?.id || '',
-                bookSlug: parentBook?.slug || parentBook?.id || '',
-                bookTitle: parentBook?.title || 'Manga Release',
-                coverUrl: parentBook?.coverUrl || parentBook?.cover_image || null,
-                chapterId: ch.id,
-                chapterTitle: ch.title,
-                chapterNumber: ch.chapterNumber ?? ch.chapter_no ?? 1,
-                publishedAt: ch.updated_at || ch.created_at || new Date().toISOString(),
-                accessType: (ch.pricingModel === 'PAID' || ch.access_type === 'PAID' ? 'PAID' : 'FREE') as 'FREE' | 'PAID',
-                coinCost: ch.coinCost ?? ch.coin_cost ?? 0,
-                seriesId: parentBook?.series_id || (parentBook as any)?.seriesId || null,
-                seriesName: null,
-                seriesSlug: null,
-              };
-            })
-            .filter((x) => x.bookId);
-          setItems(fallback);
-        }
+  const items = useMemo<LatestUpdateItem[]>(() => {
+    if (remoteItems && remoteItems.length > 0) return remoteItems;
+    if (chapters.length === 0) return [];
+    const bookById = new Map(books.map((b) => [b.id, b]));
+    return [...chapters]
+      .filter((ch) => ch.published !== false)
+      .sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime())
+      .slice(0, 4)
+      .map((ch) => {
+        const parentBook = bookById.get(ch.book_id || (ch as any).bookId);
+        return {
+          bookId: parentBook?.id || '',
+          bookSlug: parentBook?.slug || parentBook?.id || '',
+          bookTitle: parentBook?.title || 'Manga Release',
+          coverUrl: parentBook?.coverUrl || parentBook?.cover_image || null,
+          chapterId: ch.id,
+          chapterTitle: ch.title,
+          chapterNumber: ch.chapterNumber ?? ch.chapter_no ?? 1,
+          publishedAt: ch.updated_at || ch.created_at || new Date().toISOString(),
+          accessType: (ch.pricingModel === 'PAID' || ch.access_type === 'PAID' ? 'PAID' : 'FREE') as 'FREE' | 'PAID',
+          coinCost: ch.coinCost ?? ch.coin_cost ?? 0,
+          seriesId: parentBook?.series_id || (parentBook as any)?.seriesId || null,
+          seriesName: null,
+          seriesSlug: null,
+        };
       })
-      .catch(() => {
-        if (!active) return;
-        if (chapters.length > 0) {
-          const bookById = new Map(books.map((b) => [b.id, b]));
-          const fallback = [...chapters]
-            .filter((ch) => ch.published !== false)
-            .sort((a, b) => new Date(b.updated_at || b.created_at || 0).getTime() - new Date(a.updated_at || a.created_at || 0).getTime())
-            .slice(0, 4)
-            .map((ch) => {
-              const parentBook = bookById.get(ch.book_id || (ch as any).bookId);
-              return {
-                bookId: parentBook?.id || '',
-                bookSlug: parentBook?.slug || parentBook?.id || '',
-                bookTitle: parentBook?.title || 'Manga Release',
-                coverUrl: parentBook?.coverUrl || parentBook?.cover_image || null,
-                chapterId: ch.id,
-                chapterTitle: ch.title,
-                chapterNumber: ch.chapterNumber ?? ch.chapter_no ?? 1,
-                publishedAt: ch.updated_at || ch.created_at || new Date().toISOString(),
-                accessType: (ch.pricingModel === 'PAID' || ch.access_type === 'PAID' ? 'PAID' : 'FREE') as 'FREE' | 'PAID',
-                coinCost: ch.coinCost ?? ch.coin_cost ?? 0,
-                seriesId: parentBook?.series_id || (parentBook as any)?.seriesId || null,
-                seriesName: null,
-                seriesSlug: null,
-              };
-            })
-            .filter((x) => x.bookId);
-          setItems(fallback);
-        } else {
-          setError(true);
-        }
-      })
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [books.length, chapters.length]);
+      .filter((x) => x.bookId);
+  }, [remoteItems, books, chapters]);
+
+  const error = isError && items.length === 0;
 
   const handleOpen = (item: LatestUpdateItem) => {
     navigate(
@@ -492,23 +456,11 @@ export const LatestUpdatesSection: React.FC = () => {
 export const MostReviewedSeriesSection: React.FC = () => {
   const navigate = useNavigate();
   const [period, setPeriod] = useState<HomePeriod>('month');
-  const [items, setItems] = useState<MostReviewedSeriesItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(false);
-    homeService
-      .getMostReviewedSeries(period, 10)
-      .then((data) => active && setItems(data))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [period]);
+  const { data: items = [], isLoading: loading, isError: error } = useQuery({
+    queryKey: queryKeys.home.mostReviewed(period, 10),
+    queryFn: () => homeService.getMostReviewedSeries(period, 10),
+    staleTime: STALE_TIMES.HOME_DYNAMIC,
+  });
 
   if (!loading && !error && items.length === 0) return null;
 
@@ -576,21 +528,11 @@ export const MostReviewedSeriesSection: React.FC = () => {
 
 export const TopRatedSection: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<TopRatedItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    homeService
-      .getTopRated(10, 5)
-      .then((data) => active && setItems(data))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: items = [], isLoading: loading, isError: error } = useQuery({
+    queryKey: queryKeys.home.topRated(10, 5),
+    queryFn: () => homeService.getTopRated(10, 5),
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
   if (!loading && !error && items.length === 0) return null;
 
@@ -661,21 +603,11 @@ export const TopRatedSection: React.FC = () => {
 
 export const ComingSoonSection: React.FC = () => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<ComingSoonItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    homeService
-      .getComingSoon(10)
-      .then((data) => active && setItems(data))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data: items = [], isLoading: loading, isError: error } = useQuery({
+    queryKey: queryKeys.home.comingSoon(10),
+    queryFn: () => homeService.getComingSoon(10),
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
   if (!loading && !error && items.length === 0) return null;
 
@@ -766,23 +698,15 @@ const SeriesDiscoveryGridSection: React.FC<{
   subtext: string;
   emptyText: string;
   icon: React.ReactNode;
+  queryKey: readonly unknown[];
   loader: () => Promise<Array<{ id: string; name: string; slug: string; coverUrl: string | null; status: string; genres?: string[]; bookmarkCount?: number }>>;
-}> = ({ title, subtext, emptyText, icon, loader }) => {
+}> = ({ title, subtext, emptyText: _emptyText, icon, queryKey, loader }) => {
   const navigate = useNavigate();
-  const [items, setItems] = useState<Array<{ id: string; name: string; slug: string; coverUrl: string | null; status: string; genres?: string[]; bookmarkCount?: number }>>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    loader()
-      .then((data) => active && setItems(data))
-      .catch(() => active && setError(true))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [loader]);
+  const { data: items = [], isLoading: loading, isError: error } = useQuery({
+    queryKey,
+    queryFn: loader,
+    staleTime: STALE_TIMES.CATALOG,
+  });
 
   if (!loading && !error && items.length === 0) return null;
 
@@ -853,6 +777,7 @@ export const PopularBlSection: React.FC = () => (
     subtext="From tender romance to intense connections, find your kind of BL."
     emptyText="Tag series books with BL, Yaoi, or Gay Romance to feature them here."
     icon={<Flame size={18} className={styles.rankingFlameIcon} />}
+    queryKey={queryKeys.home.popularBl(10)}
     loader={loadPopularBl}
   />
 );
@@ -863,6 +788,7 @@ export const SlowBurnSection: React.FC = () => (
     subtext="Lingering glances, undeniable chemistry and love worth waiting for."
     emptyText="Tag stories with Slowburn or Romance to appear here."
     icon={<Sparkles size={18} className={styles.sparkleIcon} />}
+    queryKey={queryKeys.home.slowBurn(10)}
     loader={loadSlowBurn}
   />
 );
@@ -873,6 +799,7 @@ export const MostBookmarkedSection: React.FC = () => (
     subtext="The couples, characters and stories readers can't stop loving."
     emptyText="No bookmarked series yet — bookmark your favorites to rank them here."
     icon={<BookOpen size={18} className={styles.sectionIcon} />}
+    queryKey={queryKeys.home.mostBookmarked(10)}
     loader={loadMostBookmarked}
   />
 );
@@ -883,30 +810,15 @@ export const HiddenGemsSection: React.FC = () => (
     subtext="Not every masterpiece is famous. Find something unexpected."
     emptyText="No hidden gems available yet."
     icon={<Award size={18} className={styles.sparkleIcon} />}
+    queryKey={queryKeys.home.hiddenGems(10)}
     loader={loadHiddenGems}
   />
 );
 
 export const GenreDiscoverySection: React.FC = () => {
   const navigate = useNavigate();
-  const [genres, setGenres] = useState<DiscoveryCategoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    catalogService
-      .getDiscoveryCategories()
-      .then((res) => {
-        if (active) setGenres(res.genres);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data, isLoading: loading } = useDiscoveryCategories();
+  const genres = data?.genres ?? [];
 
   const handleSelectGenre = (genre: DiscoveryCategoryItem) => {
     void homeService.recordDiscoveryEvent({
@@ -962,27 +874,9 @@ export const GenreDiscoverySection: React.FC = () => {
 
 export const TropeMoodDiscoverySection: React.FC = () => {
   const navigate = useNavigate();
-  const [tropes, setTropes] = useState<DiscoveryCategoryItem[]>([]);
-  const [moods, setMoods] = useState<DiscoveryCategoryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let active = true;
-    catalogService
-      .getDiscoveryCategories()
-      .then((res) => {
-        if (!active) return;
-        setTropes(res.tropes);
-        setMoods(res.moods);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const { data, isLoading: loading } = useDiscoveryCategories();
+  const tropes = data?.tropes ?? [];
+  const moods = data?.moods ?? [];
 
   const handleSelectTag = (tag: DiscoveryCategoryItem) => {
     const paramKey = tag.type === 'MOOD' ? 'moods' : 'tropes';

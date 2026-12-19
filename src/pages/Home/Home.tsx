@@ -14,6 +14,7 @@ import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBackground';
 import { FeaturedPosterCarousel } from '../../components/home/FeaturedPosterCarousel';
 import {
+  DeferredSection,
   FeaturedSeriesSection,
   ContinueReadingSection,
   TrendingNowSection,
@@ -157,169 +158,177 @@ export const Home: React.FC = () => {
             )}
           </section>
         </div>
-      ) : loading ? (
-        <div className="main-container">
-          <div className={styles.emptyState}>
-            <p>Loading original catalog…</p>
-          </div>
-        </div>
-      ) : bookSeries.length === 0 && books.length === 0 ? (
-        <div className="main-container">
-          <div className={styles.emptyState}>
-            <Compass size={32} />
-            <p>NA — no original books or series available.</p>
-          </div>
-        </div>
       ) : (
-        <>
-          {heroBooks.length === 0 && (
-            <div className="main-container" style={{ paddingTop: '1.5rem' }}>
-              <div className={styles.emptyState}>
-                <BookOpen size={28} />
-                <p>No standalone books published yet. Explore Available Series below.</p>
-              </div>
-            </div>
-          )}
+        <div className="main-container">
+          {/* Independent curated sections mount immediately without waiting for full catalog */}
+          {/* 1. Featured Stories */}
+          <FeaturedSeriesSection />
 
-          <div className="main-container">
-            {/* 1. Featured Stories */}
-            <FeaturedSeriesSection />
+          {/* 2. Trending Now */}
+          <TrendingNowSection />
 
-            {/* 2. Trending Now */}
-            <TrendingNowSection />
+          {/* 3. Popular BL */}
+          <PopularBlSection />
 
-            {/* 3. Popular BL */}
-            <PopularBlSection />
+          {/* 4. Continue Reading (Authenticated users only) */}
+          <ContinueReadingSection />
 
-            {/* 4. Continue Reading (Authenticated users only) */}
-            <ContinueReadingSection />
+          {/* 5. Latest Updates */}
+          <LatestUpdatesSection />
 
-            {/* 5. Latest Updates */}
-            <LatestUpdatesSection />
-
-            {/* 6. Slow Burn Romance */}
+          {/* Below-the-fold discovery sections defer fetching until scrolled near viewport */}
+          <DeferredSection minHeight={260}>
             <SlowBurnSection />
+          </DeferredSection>
 
-            {/* 7. Most Bookmarked */}
+          <DeferredSection minHeight={260}>
             <MostBookmarkedSection />
+          </DeferredSection>
 
-            {/* 8. Top Rated */}
+          <DeferredSection minHeight={260}>
             <TopRatedSection />
+          </DeferredSection>
 
-            {/* 9. Hidden Gems */}
+          <DeferredSection minHeight={260}>
             <HiddenGemsSection />
+          </DeferredSection>
 
-            {/* 10. Coming Soon */}
+          <DeferredSection minHeight={260}>
             <ComingSoonSection />
+          </DeferredSection>
 
-            {/* Genre Discovery ("Find Your Kind of Love") */}
+          <DeferredSection minHeight={140}>
             <GenreDiscoverySection />
+          </DeferredSection>
 
-            {/* Trope & Mood Discovery */}
+          <DeferredSection minHeight={160}>
             <TropeMoodDiscoverySection />
+          </DeferredSection>
 
-            {/* Popular Books (Standalone ONLY) */}
-            {popularStandaloneBooks.length > 0 && (
+          {/* Catalog-dependent sections render as soon as series/books finish loading */}
+          {loading ? (
+            <div className={styles.emptyState}>
+              <p>Loading original catalog…</p>
+            </div>
+          ) : bookSeries.length === 0 && books.length === 0 ? (
+            <div className={styles.emptyState}>
+              <Compass size={32} />
+              <p>NA — no original books or series available.</p>
+            </div>
+          ) : (
+            <>
+              {heroBooks.length === 0 && (
+                <div style={{ paddingTop: '1.5rem' }}>
+                  <div className={styles.emptyState}>
+                    <BookOpen size={28} />
+                    <p>No standalone books published yet. Explore Available Series below.</p>
+                  </div>
+                </div>
+              )}
+
+              {/* Popular Books (Standalone ONLY) */}
+              {popularStandaloneBooks.length > 0 && (
+                <section className={styles.section}>
+                  <div className={styles.sectionHeader}>
+                    <h2><BookOpen size={18} className={styles.sectionIcon} /> Popular Books</h2>
+                    <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+                      Browse Books <ChevronRight size={14} />
+                    </button>
+                  </div>
+                  <div className={styles.bookGrid}>
+                    {popularStandaloneBooks.map((book) => (
+                      <BookCard
+                        key={book.id}
+                        series={{
+                          id: book.id,
+                          title: book.title,
+                          slug: book.slug,
+                          description: book.description ?? null,
+                          status: (book.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING'),
+                          cover_image: book.coverUrl || book.cover_image || '',
+                          created_at: book.created_at || '',
+                        }}
+                        onClick={() => navigate(`/book/${book.slug || book.id}`)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* 6. Available Series */}
               <section className={styles.section}>
                 <div className={styles.sectionHeader}>
-                  <h2><BookOpen size={18} className={styles.sectionIcon} /> Popular Books</h2>
-                  <button className={styles.viewAll} onClick={() => navigate('/browse')}>
-                    Browse Books <ChevronRight size={14} />
+                  <div className={styles.sectionTitleBlock}>
+                    <h2><Layers size={18} className={styles.sparkleIcon} /> Available Series</h2>
+                  </div>
+                  <button className={styles.viewAll} onClick={() => navigate('/series')}>
+                    View All Series <ChevronRight size={14} />
                   </button>
                 </div>
-                <div className={styles.bookGrid}>
-                  {popularStandaloneBooks.map((book) => (
+
+                <div className={styles.rankingGrid}>
+                  {availableSeriesList.map((series) => (
                     <BookCard
-                      key={book.id}
-                      series={{
-                        id: book.id,
-                        title: book.title,
-                        slug: book.slug,
-                        description: book.description ?? null,
-                        status: (book.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING'),
-                        cover_image: book.coverUrl || book.cover_image || '',
-                        created_at: book.created_at || '',
-                      }}
-                      onClick={() => navigate(`/book/${book.slug || book.id}`)}
+                      key={series.id}
+                      series={series}
+                      showChapters
                     />
                   ))}
                 </div>
               </section>
-            )}
 
-            {/* 6. Available Series */}
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <div className={styles.sectionTitleBlock}>
-                  <h2><Layers size={18} className={styles.sparkleIcon} /> Available Series</h2>
+              {/* Complete Catalog Section with Status Filter Chips */}
+              <section className={styles.section}>
+                <div className={styles.sectionHeader}>
+                  <h2>Explore Full Catalog</h2>
+                  <div className={styles.filterRow}>
+                    {STATUS_FILTERS.map(filter => (
+                      <button
+                        key={filter}
+                        className={`${styles.filterChip} ${activeStatus === filter ? styles.filterActive : ''}`}
+                        onClick={() => setActiveStatus(filter)}
+                      >
+                        {filter}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <button className={styles.viewAll} onClick={() => navigate('/series')}>
-                  View All Series <ChevronRight size={14} />
-                </button>
-              </div>
 
-              <div className={styles.rankingGrid}>
-                {availableSeriesList.map((series) => (
-                  <BookCard
-                    key={series.id}
-                    series={series}
-                    showChapters
-                  />
-                ))}
-              </div>
-            </section>
-
-            {/* Complete Catalog Section with Status Filter Chips */}
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <h2>Explore Full Catalog</h2>
-                <div className={styles.filterRow}>
-                  {STATUS_FILTERS.map(filter => (
-                    <button
-                      key={filter}
-                      className={`${styles.filterChip} ${activeStatus === filter ? styles.filterActive : ''}`}
-                      onClick={() => setActiveStatus(filter)}
-                    >
-                      {filter}
+                {catalogFilteredSeries.length > 0 ? (
+                  <div className={styles.bookGrid}>
+                    {catalogFilteredSeries.slice(0, 12).map(series => (
+                      <BookCard key={series.id} series={series} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.emptyState}>
+                    <Compass size={28} />
+                    <p>No series match the selected filter criteria.</p>
+                    <button className={styles.btnClear} onClick={() => setActiveStatus('All')}>
+                      Reset Filters
                     </button>
-                  ))}
-                </div>
-              </div>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
 
-              {catalogFilteredSeries.length > 0 ? (
-                <div className={styles.bookGrid}>
-                  {catalogFilteredSeries.slice(0, 12).map(series => (
-                    <BookCard key={series.id} series={series} />
-                  ))}
-                </div>
-              ) : (
-                <div className={styles.emptyState}>
-                  <Compass size={28} />
-                  <p>No series match the selected filter criteria.</p>
-                  <button className={styles.btnClear} onClick={() => setActiveStatus('All')}>
-                    Reset Filters
-                  </button>
-                </div>
-              )}
-            </section>
-
-            {/* Bottom Brand Statement */}
-            <section className={styles.brandStatementSection} aria-label="eroticScan brand statement">
-              <div className={styles.brandStatementGlow} aria-hidden="true" />
-              <div className={styles.brandStatementInner}>
-                <h2 className={`${styles.brandStatementHeading} berkshire-swash-regular`}>
-                  More than manga. A world of our own.
-                </h2>
-                <p className={styles.brandStatementDesc}>
-                  Every reader deserves stories they can connect with. Stories of love, identity, desire, friendship, heartbreak and belonging.
-                </p>
-                <p className={styles.brandStatementClosing}>
-                  Welcome to eroticScan. Your stories belong here.
-                </p>
-              </div>
-            </section>
-          </div>
-        </>
+          {/* Bottom Brand Statement */}
+          <section className={styles.brandStatementSection} aria-label="eroticScan brand statement">
+            <div className={styles.brandStatementGlow} aria-hidden="true" />
+            <div className={styles.brandStatementInner}>
+              <h2 className={`${styles.brandStatementHeading} berkshire-swash-regular`}>
+                More than manga. A world of our own.
+              </h2>
+              <p className={styles.brandStatementDesc}>
+                Every reader deserves stories they can connect with. Stories of love, identity, desire, friendship, heartbreak and belonging.
+              </p>
+              <p className={styles.brandStatementClosing}>
+                Welcome to eroticScan. Your stories belong here.
+              </p>
+            </div>
+          </section>
+        </div>
       )}
     </div>
   );

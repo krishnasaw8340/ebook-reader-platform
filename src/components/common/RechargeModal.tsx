@@ -33,10 +33,15 @@ export const RechargeModal: React.FC<RechargeModalProps> = ({
   message,
   initialPackageId,
 }) => {
-  const { coinPackages, refreshWallet } = useUser();
+  const { coinPackages, refreshWallet, ensurePackages } = useUser();
   const { phase, session, error, secondsLeft, lastPackageId, start, reset } = useCheckout({
     onCompleted: refreshWallet,
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    void ensurePackages();
+  }, [isOpen, ensurePackages]);
 
   const formatCountdown = (totalSeconds: number) => {
     const mins = Math.floor(totalSeconds / 60);

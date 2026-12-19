@@ -12,7 +12,8 @@ import {
   Eye,
   EyeOff,
   ArrowLeft,
-  Sparkles
+  Sparkles,
+  Shield
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
@@ -37,6 +38,7 @@ export const Login: React.FC = () => {
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
+  const [roleType, setRoleType] = useState<'USER' | 'ADMIN'>('USER');
 
   // Password visibility states
   const [showPassword, setShowPassword] = useState(false);
@@ -98,8 +100,16 @@ export const Login: React.FC = () => {
         username,
         fullName,
         password,
-        roleType: 'USER',
+        roleType: import.meta.env.DEV ? roleType : 'USER',
       });
+      if (res.emailVerificationRequired === false) {
+        setSuccessMessage(res.message || 'Registration successful. You can now sign in.');
+        setOtp('');
+        setOtpCountdown(0);
+        setRoleType('USER');
+        setMode('LOGIN');
+        return;
+      }
       setSuccessMessage(res.message || 'Verification code sent to your email.');
       setOtpCountdown(60);
       setMode('VERIFY_EMAIL');
@@ -438,8 +448,23 @@ export const Login: React.FC = () => {
                     </button>
                   </div>
 
+                  {import.meta.env.DEV && (
+                    <div className={styles.inputWrapper}>
+                      <Shield size={16} className={styles.inputIcon} />
+                      <select
+                        aria-label="Account role (development only)"
+                        value={roleType}
+                        onChange={(e) => setRoleType(e.target.value as 'USER' | 'ADMIN')}
+                        style={{ cursor: 'pointer' }}
+                      >
+                        <option value="USER">Role: User (Dev only)</option>
+                        <option value="ADMIN">Role: Admin (Dev only)</option>
+                      </select>
+                    </div>
+                  )}
+
                   <button type="submit" className={styles.btnLogin} disabled={isLoading}>
-                    {isLoading ? <div className={styles.spinner} /> : 'Create Account & Send OTP'}
+                    {isLoading ? <div className={styles.spinner} /> : (import.meta.env.DEV ? 'Create Account' : 'Create Account & Send OTP')}
                   </button>
 
                   <div className={styles.signupNotice}>
