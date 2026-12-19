@@ -268,7 +268,7 @@ export const TrendingNowSection: React.FC = () => {
         </div>
         <div className={styles.sectionHeaderActions}>
           <PeriodFilter value={period} onChange={setPeriod} label="Trending time period" />
-          <button className={styles.viewAll} onClick={() => navigate('/series')}>
+          <button className={styles.viewAll} onClick={() => navigate('/trending')}>
             See All <ChevronRight size={14} />
           </button>
         </div>
@@ -389,7 +389,7 @@ export const LatestUpdatesSection: React.FC = () => {
           <h2><Clock size={18} className={styles.clockIcon} /> Fresh Chapters. New Feelings.</h2>
           <p className={styles.sectionSubtext}>Your favourite stories just got another chapter. Don't miss a moment.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/browse?sort=latest')}>
+        <button className={styles.viewAll} onClick={() => navigate('/latest-chapters')}>
           See All <ChevronRight size={14} />
         </button>
       </div>

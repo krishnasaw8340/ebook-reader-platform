@@ -1,118 +1,12 @@
 import type { PagesEnv } from '../_sitemapProxy';
-
-const SITE_URL = 'https://eroticscans.org';
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
-
-function escapeText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
-}
-
-function truncate(value: string, max = 160): string {
-  const clean = escapeText(value);
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
-}
-
-declare class HTMLRewriter {
-  on(
-    selector: string,
-    handlers: {
-      element?: (el: {
-        setInnerContent: (content: string, opts?: { html?: boolean }) => void;
-        setAttribute: (name: string, value: string) => void;
-        remove: () => void;
-        append: (content: string, opts?: { html?: boolean }) => void;
-      }) => void;
-    },
-  ): HTMLRewriter;
-  transform(response: Response): Response;
-}
-
-export async function injectMetaIntoHtml(
-  baseResponse: Response,
-  meta: {
-    title: string;
-    description: string;
-    canonical: string;
-    image: string;
-    ogType: string;
-    jsonLd: Record<string, unknown>;
-  },
-): Promise<Response> {
-  if (typeof HTMLRewriter === 'undefined') return baseResponse;
-
-  const jsonString = JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c');
-
-  return new HTMLRewriter()
-    .on('title', {
-      element(el) {
-        el.setInnerContent(meta.title);
-      },
-    })
-    .on('meta[name="description"]', {
-      element(el) {
-        el.setAttribute('content', meta.description);
-      },
-    })
-    .on('link[rel="canonical"]', {
-      element(el) {
-        el.setAttribute('href', meta.canonical);
-      },
-    })
-    .on('meta[property="og:type"]', {
-      element(el) {
-        el.setAttribute('content', meta.ogType);
-      },
-    })
-    .on('meta[property="og:url"]', {
-      element(el) {
-        el.setAttribute('content', meta.canonical);
-      },
-    })
-    .on('meta[property="og:title"]', {
-      element(el) {
-        el.setAttribute('content', meta.title);
-      },
-    })
-    .on('meta[property="og:description"]', {
-      element(el) {
-        el.setAttribute('content', meta.description);
-      },
-    })
-    .on('meta[property="og:image"]', {
-      element(el) {
-        el.setAttribute('content', meta.image);
-      },
-    })
-    .on('meta[name="twitter:title"]', {
-      element(el) {
-        el.setAttribute('content', meta.title);
-      },
-    })
-    .on('meta[name="twitter:description"]', {
-      element(el) {
-        el.setAttribute('content', meta.description);
-      },
-    })
-    .on('meta[name="twitter:image"]', {
-      element(el) {
-        el.setAttribute('content', meta.image);
-      },
-    })
-    .on('script[type="application/ld+json"][data-seo-jsonld="true"]', {
-      element(el) {
-        el.remove();
-      },
-    })
-    .on('head', {
-      element(el) {
-        el.append(
-          `<script type="application/ld+json" data-seo-jsonld="true">${jsonString}</script>`,
-          { html: true },
-        );
-      },
-    })
-    .transform(baseResponse);
-}
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_URL,
+  breadcrumbJsonLd,
+  cleanText,
+  injectMetaIntoHtml,
+  truncate,
+} from '../_htmlMeta';
 
 export const onRequestGet = async (context: {
   request: Request;
@@ -132,7 +26,10 @@ export const onRequestGet = async (context: {
 
   if (!slug || slugParts.length > 1) return baseResponse;
 
-  const apiBase = (env.API_BASE_URL || 'https://api.eroticscans.org/api').replace(/\/+$/, '');
+  const apiBase = (
+    env.API_BASE_URL || 'https://api.eroticscans.org/api'
+  ).replace(/\/+$/, '');
+
   try {
     const res = await fetch(`${apiBase}/books/${encodeURIComponent(slug)}`, {
       headers: { Accept: 'application/json' },
@@ -143,45 +40,80 @@ export const onRequestGet = async (context: {
 
     const canonicalSlug = book.slug || slug;
     const canonical = `${SITE_URL}/book/${encodeURIComponent(canonicalSlug)}`;
-    const title = `${escapeText(book.title)} – Read on eroticScan`;
-    const description = truncate(
-      book.description ||
-        book.summary ||
-        `Read ${book.title} on eroticScan — BL manga, gay romance and LGBTQ+ stories.`,
-    );
+    const titleText = cleanText(book.title);
+    const genres: string[] = Array.isArray(book.genres)
+      ? book.genres
+          .map((g: any) => (typeof g === 'string' ? g : g?.name))
+          .filter(Boolean)
+      : [];
+    const fallbackDesc = genres.length > 0
+      ? `Read ${titleText} (${genres.slice(0, 3).join(', ')}) on eroticScan — BL manga, gay romance and LGBTQ+ stories.`
+      : `Read ${titleText} on eroticScan — BL manga, gay romance and LGBTQ+ stories.`;
+    const description = truncate(book.description || book.summary || fallbackDesc);
     const image =
       book.coverUrl && /^https?:\/\//i.test(book.coverUrl)
         ? book.coverUrl
-        : DEFAULT_IMAGE;
+        : DEFAULT_OG_IMAGE;
 
-    const jsonLd: Record<string, unknown> = {
+    const bookJsonLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Book',
-      name: escapeText(book.title),
+      name: titleText,
       url: canonical,
       description,
       image,
       publisher: { '@type': 'Organization', name: 'eroticScan', url: SITE_URL },
     };
     if (book.author?.name) {
-      jsonLd.author = { '@type': 'Person', name: book.author.name };
+      bookJsonLd.author = { '@type': 'Person', name: book.author.name };
     }
     if (book.artist?.name) {
-      jsonLd.illustrator = { '@type': 'Person', name: book.artist.name };
+      bookJsonLd.illustrator = { '@type': 'Person', name: book.artist.name };
     }
-    if (Array.isArray(book.genres) && book.genres.length > 0) {
-      jsonLd.genre = book.genres
-        .map((g: any) => (typeof g === 'string' ? g : g?.name))
-        .filter(Boolean);
+    if (genres.length > 0) {
+      bookJsonLd.genre = genres;
+    }
+    if (book.publishedAt || book.releaseDate) {
+      bookJsonLd.datePublished = book.publishedAt || book.releaseDate;
+    }
+    if (book.language?.name) {
+      bookJsonLd.inLanguage = book.language.name;
     }
 
+    const seriesSlug = book.series?.slug || book.series?.id;
+    const seriesName = book.series?.name || book.series?.title;
+    if (seriesName && seriesSlug) {
+      bookJsonLd.isPartOf = {
+        '@type': 'CreativeWorkSeries',
+        name: cleanText(seriesName),
+        url: `${SITE_URL}/series/${encodeURIComponent(seriesSlug)}`,
+      };
+    }
+
+    const breadcrumbs =
+      seriesName && seriesSlug
+        ? breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Series', path: '/series' },
+            {
+              name: cleanText(seriesName),
+              path: `/series/${encodeURIComponent(seriesSlug)}`,
+            },
+            { name: titleText, path: `/book/${encodeURIComponent(canonicalSlug)}` },
+          ])
+        : breadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Browse', path: '/browse' },
+            { name: titleText, path: `/book/${encodeURIComponent(canonicalSlug)}` },
+          ]);
+
     return injectMetaIntoHtml(baseResponse, {
-      title,
+      title: `${titleText} – Read on eroticScan`,
       description,
       canonical,
       image,
       ogType: 'book',
-      jsonLd,
+      jsonLd: [bookJsonLd, breadcrumbs],
     });
   } catch {
     return baseResponse;

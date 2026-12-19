@@ -14,6 +14,8 @@ import { Login } from './pages/Login/Login';
 import { Browse } from './pages/Browse/Browse';
 import { SeriesList } from './pages/Series/SeriesList';
 import { SeriesDetails } from './pages/Series/SeriesDetails';
+import { LatestChapters } from './pages/LatestChapters/LatestChapters';
+import { Trending } from './pages/Trending/Trending';
 import { Library } from './pages/Library/Library';
 
 // Support, Trust & Legal Pages
@@ -105,6 +107,8 @@ const AppContent: React.FC = () => {
           <Route path="/login" element={<Login />} />
           <Route path="/browse" element={<Browse />} />
           <Route path="/genres/:slug" element={<Browse />} />
+          <Route path="/latest-chapters" element={<LatestChapters />} />
+          <Route path="/trending" element={<Trending />} />
           <Route path="/series" element={<SeriesList />} />
           <Route path="/series/book/:bookId" element={<BookDetails />} />
           <Route path="/series/:slug" element={<SeriesDetails />} />

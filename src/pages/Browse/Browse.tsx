@@ -169,7 +169,9 @@ export const Browse: React.FC = () => {
           .replace(/\b\w/g, (ch) => ch.toUpperCase())
       : null);
   const seoTitle = genreDisplayName
-    ? `${genreDisplayName} BL Manga & Stories – eroticScan`
+    ? /\bbl\b/i.test(genreDisplayName)
+      ? `${genreDisplayName} Manga & Stories – eroticScan`
+      : `${genreDisplayName} BL Manga & Stories – eroticScan`
     : 'Browse BL Manga, Gay Romance & LGBTQ+ Stories – eroticScan';
   const seoDescription = genreDisplayName
     ? matchedGenre?.description ||
@@ -380,13 +382,7 @@ export const Browse: React.FC = () => {
                     cover_image: book.coverUrl || book.cover_image || '',
                     created_at: book.created_at || '',
                   }}
-                  onClick={() =>
-                    navigate(
-                      book.series_id || (book as any).seriesId
-                        ? `/series/book/${book.slug || book.id}`
-                        : `/book/${book.slug || book.id}`,
-                    )
-                  }
+                  onClick={() => navigate(`/book/${book.slug || book.id}`)}
                 />
               ))}
             </div>

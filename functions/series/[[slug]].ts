@@ -1,17 +1,12 @@
 import type { PagesEnv } from '../_sitemapProxy';
-import { injectMetaIntoHtml } from '../book/[[slug]]';
-
-const SITE_URL = 'https://eroticscans.org';
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`;
-
-function escapeText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim();
-}
-
-function truncate(value: string, max = 160): string {
-  const clean = escapeText(value);
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
-}
+import {
+  DEFAULT_OG_IMAGE,
+  SITE_URL,
+  breadcrumbJsonLd,
+  cleanText,
+  injectMetaIntoHtml,
+  truncate,
+} from '../_htmlMeta';
 
 export const onRequestGet = async (context: {
   request: Request;
@@ -29,47 +24,80 @@ export const onRequestGet = async (context: {
   const assetUrl = new URL('/index.html', request.url);
   const baseResponse = await env.ASSETS.fetch(assetUrl.toString());
 
-  // /series/book/:bookId is handled separately by client canonical -> /book/:slug
-  if (!slug || slug === 'book' || slugParts.length > 1) return baseResponse;
+  // /series directory index
+  if (slugParts.length === 0) {
+    const description =
+      'Explore ongoing, completed, and upcoming BL manga, gay romance, and LGBTQ+ series on eroticScan.';
+    return injectMetaIntoHtml(baseResponse, {
+      title: 'BL Manga & Webtoon Series – eroticScan',
+      description,
+      canonical: `${SITE_URL}/series`,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'Series Directory',
+          description,
+          url: `${SITE_URL}/series`,
+          isPartOf: { '@type': 'WebSite', name: 'eroticScan', url: `${SITE_URL}/` },
+        },
+        breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Series', path: '/series' },
+        ]),
+      ],
+    });
+  }
 
-  const apiBase = (env.API_BASE_URL || 'https://api.eroticscans.org/api').replace(/\/+$/, '');
+  // /series/book/:bookId duplicates /book/:slug (handled by client canonical)
+  if (slug === 'book' || slugParts.length > 1) return baseResponse;
+
+  const apiBase = (
+    env.API_BASE_URL || 'https://api.eroticscans.org/api'
+  ).replace(/\/+$/, '');
   try {
     const res = await fetch(`${apiBase}/series/${encodeURIComponent(slug)}`, {
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) return baseResponse;
     const series: any = await res.json();
-    const name = series?.name || series?.title;
-    if (!name) return baseResponse;
+    const rawName = series?.name || series?.title;
+    if (!rawName) return baseResponse;
 
+    const name = cleanText(rawName);
     const canonicalSlug = series.slug || slug;
     const canonical = `${SITE_URL}/series/${encodeURIComponent(canonicalSlug)}`;
-    const title = `${escapeText(name)} – Series on eroticScan`;
     const description = truncate(
       series.description ||
         `Explore ${name} on eroticScan — BL manga, gay romance and LGBTQ+ stories.`,
     );
     const rawImage = series.coverUrl || series.cover_image;
     const image =
-      rawImage && /^https?:\/\//i.test(rawImage) ? rawImage : DEFAULT_IMAGE;
+      rawImage && /^https?:\/\//i.test(rawImage) ? rawImage : DEFAULT_OG_IMAGE;
 
-    const jsonLd: Record<string, unknown> = {
+    const seriesJsonLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'CreativeWorkSeries',
-      name: escapeText(name),
+      name,
       url: canonical,
       description,
       image,
       publisher: { '@type': 'Organization', name: 'eroticScan', url: SITE_URL },
     };
 
+    const breadcrumbs = breadcrumbJsonLd([
+      { name: 'Home', path: '/' },
+      { name: 'Series', path: '/series' },
+      { name, path: `/series/${encodeURIComponent(canonicalSlug)}` },
+    ]);
+
     return injectMetaIntoHtml(baseResponse, {
-      title,
+      title: `${name} – Series on eroticScan`,
       description,
       canonical,
       image,
       ogType: 'website',
-      jsonLd,
+      jsonLd: [seriesJsonLd, breadcrumbs],
     });
   } catch {
     return baseResponse;

@@ -198,8 +198,8 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                 <li className={isActive('/') ? styles.activeLink : ''}><Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>Home</Link></li>
                 <li className={location.pathname.startsWith('/series') ? styles.activeLink : ''}><Link to="/series" style={{ color: 'inherit', textDecoration: 'none' }}>Series</Link></li>
                 <li className={isActive('/browse') ? styles.activeLink : ''}><Link to="/browse" style={{ color: 'inherit', textDecoration: 'none' }}>Browse</Link></li>
-                <li className={location.search.includes('sort=latest') ? styles.activeLink : ''}><Link to="/browse?sort=latest" style={{ color: 'inherit', textDecoration: 'none' }}>Latest Chapters</Link></li>
-                <li><Link to="/#trending-now" onClick={(e) => { e.preventDefault(); navigate('/'); setTimeout(() => document.getElementById('trending-now')?.scrollIntoView({ behavior: 'smooth' }), 80); }} style={{ color: 'inherit', textDecoration: 'none' }}>Trending</Link></li>
+                <li className={isActive('/latest-chapters') ? styles.activeLink : ''}><Link to="/latest-chapters" style={{ color: 'inherit', textDecoration: 'none' }}>Latest Chapters</Link></li>
+                <li className={isActive('/trending') ? styles.activeLink : ''}><Link to="/trending" style={{ color: 'inherit', textDecoration: 'none' }}>Trending</Link></li>
                 <li className={isActive('/library') ? styles.activeLink : ''}><Link to="/library" style={{ color: 'inherit', textDecoration: 'none' }}>Library</Link></li>
               </ul>
             </nav>
