@@ -560,7 +560,10 @@ export const BookWizard: React.FC = () => {
                 try {
                     await uploadBookCover(newBook.id, pendingCoverFile);
                 } catch (coverErr: any) {
-                    console.warn('[BookWizard] Cover upload warning:', coverErr);
+                    const detail = coverErr?.message || 'R2 storage rejected the cover upload.';
+                    throw new Error(
+                        `Book "${bookTitle}" was created as a record, but cover upload failed: ${detail}`
+                    );
                 }
             }
 
