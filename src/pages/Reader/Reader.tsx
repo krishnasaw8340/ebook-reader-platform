@@ -17,6 +17,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
+import { Seo } from '../../components/common/Seo';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { chapterService } from '../../services/chapterService';
 import { homeService } from '../../services/homeService';
@@ -333,6 +334,11 @@ export const Reader: React.FC = () => {
 
   return (
     <div className={`${styles.readerWrapper} ${styles[brightness]}`}>
+      <Seo
+        title={book && chapter ? `${book.title} – Ch. ${chapter.chapterNumber ?? chapter.chapter_no ?? ''} | eroticScan` : 'Reader – eroticScan'}
+        description="eroticScan chapter reader."
+        noindex
+      />
       {/* HUD Header Overlay */}
       <header
         className={`${styles.hudHeader} ${controlsVisible ? styles.hudHeaderVisible : styles.hudHeaderHidden}`}

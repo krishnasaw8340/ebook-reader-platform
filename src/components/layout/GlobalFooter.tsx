@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import styles from './Layout.module.css';
@@ -16,43 +16,41 @@ const FOOTER_GROUPS: FooterGroup[] = [
     heading: 'Explore',
     links: [
       { label: 'Home', path: '/' },
+      { label: 'Series Directory', path: '/series' },
       { label: 'Browse Catalog', path: '/browse' },
-      { label: 'My Library', path: '/library' },
-      { label: 'Coins & Wallet', path: '/wallet' },
-      { label: 'Creator Studio', path: '/admin' },
+      { label: 'About eroticScan', path: '/about' },
     ],
   },
   {
-    id: 'discover',
-    heading: 'Discover Stories',
+    id: 'help',
+    heading: 'Help & Info',
     links: [
-      { label: 'Shonen Action', path: '/browse?genre=Action' },
-      { label: 'Seinen Fantasy', path: '/browse?genre=Fantasy' },
-      { label: 'Shojo Romance', path: '/browse?genre=Romance' },
-      { label: 'Sci-Fi Cyberpunk', path: '/browse?genre=Cyberpunk' },
+      { label: 'Help & FAQ', path: '/help' },
+      { label: 'Contact Support', path: '/support' },
+      { label: 'Coin Policy', path: '/coin-policy' },
     ],
   },
   {
     id: 'policies',
-    heading: 'Support',
+    heading: 'Policies',
     links: [
-      { label: 'Contact Support', path: '/support' },
-      { label: 'Coin Policy', path: '/coin-policy' },
+      { label: 'Terms of Service', path: '/terms' },
+      { label: 'Privacy Policy', path: '/privacy' },
+      { label: 'Content & Age Policy', path: '/age-policy' },
+      { label: 'Copyright & Takedown', path: '/copyright' },
     ],
   },
 ];
 
 export const GlobalFooter: React.FC = () => {
-  const navigate = useNavigate();
   const currentYear = new Date().getFullYear();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     explore: true,
-    discover: true,
+    help: true,
     policies: true,
   });
 
-  const handleNavigate = (path: string) => {
-    navigate(path);
+  const scrollTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -67,11 +65,12 @@ export const GlobalFooter: React.FC = () => {
         <div className={styles.footerGrid}>
           {/* Brand Section */}
           <div className={styles.footerBrandCol}>
-            <button
-              type="button"
+            <Link
+              to="/"
               className={styles.footerBrandBtn}
-              onClick={() => handleNavigate('/')}
+              onClick={scrollTop}
               aria-label="eroticScan Home"
+              style={{ textDecoration: 'none' }}
             >
               <img
                 src={BRAND.logoPath}
@@ -81,13 +80,28 @@ export const GlobalFooter: React.FC = () => {
               <span className={`${styles.brandName} berkshire-swash-regular`}>
                 erotic<span>Scan</span>
               </span>
-            </button>
-            <p className={styles.footerDesc}>
-              {BRAND.shortDescription}
+            </Link>
+            <p className={styles.footerDesc}>{BRAND.shortDescription}</p>
+            <p className={styles.footerDesc} style={{ marginTop: 8 }}>
+              <a
+                href={`mailto:${BRAND.supportEmail}`}
+                style={{ color: 'var(--color-text-secondary)' }}
+              >
+                {BRAND.supportEmail}
+              </a>
+            </p>
+            <p className={styles.footerDesc} style={{ marginTop: 4 }}>
+              <a
+                href={BRAND.discordUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'var(--color-text-secondary)' }}
+              >
+                Discord Community
+              </a>
             </p>
           </div>
 
-          {/* Navigation, Discover Stories, Help & Policies */}
           {FOOTER_GROUPS.map((group) => {
             const isOpen = openGroups[group.id] ?? true;
             return (
@@ -113,13 +127,14 @@ export const GlobalFooter: React.FC = () => {
                 >
                   {group.links.map((link) => (
                     <li key={link.path}>
-                      <button
-                        type="button"
+                      <Link
+                        to={link.path}
                         className={styles.footerLinkBtn}
-                        onClick={() => handleNavigate(link.path)}
+                        onClick={scrollTop}
+                        style={{ textDecoration: 'none', display: 'inline-block' }}
                       >
                         {link.label}
-                      </button>
+                      </Link>
                     </li>
                   ))}
                 </ul>

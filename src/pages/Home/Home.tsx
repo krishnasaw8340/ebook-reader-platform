@@ -11,6 +11,9 @@ import { useUser } from '../../contexts/UserContext';
 import type { Book } from '../../types';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { BRAND } from '../../config/brand';
+import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../../lib/seo';
 import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBackground';
 import { FeaturedPosterCarousel } from '../../components/home/FeaturedPosterCarousel';
 import {
@@ -83,6 +86,12 @@ export const Home: React.FC = () => {
 
   return (
     <div className={styles.home}>
+      <Seo
+        title={BRAND.seoTitle}
+        description={BRAND.seoDescription}
+        canonicalPath="/"
+        jsonLd={[buildWebSiteJsonLd(), buildOrganizationJsonLd()]}
+      />
       {/* Top Hero Atmospheric Zone starting right after Navbar */}
       <div className={styles.heroContainer}>
         <AnimatedMangaBackground overlayIntensity="light" />

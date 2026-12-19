@@ -1,24 +1,26 @@
-
 export const BRAND = {
   name: 'eroticScan',
+  siteUrl: 'https://eroticscans.org',
   logoPath: '/Logo/logoEroticScan.svg',
+  ogImagePath: '/og-image.png',
+  ogImageUrl: 'https://eroticscans.org/og-image.png',
+  logoIconUrl: 'https://eroticscans.org/android-chrome-512x512.png',
 
-  positioning: 'A home for BL manga, gay romance and LGBTQ+ stories.',
+  positioning: 'A NEW WORLD OF BL & GAY MANGA',
 
-  tagline: 'Your World. Your Stories. Your Kind of Love.',
+  tagline: 'Your world. Your stories. Your kind of love.',
+
+  heroHeadline: 'Love has no boundaries. Neither do our stories.',
 
   shortDescription:
-    'A place to fall in love with stories, characters and moments that stay with you. Explore BL manga, gay romance and LGBTQ+ stories, and find something that feels like it was made for you.',
+    'Discover captivating BL manga, gay romance, LGBTQ+ webtoons, fantasy, drama and unforgettable characters on eroticScan.',
 
-  seoTitle: 'eroticScan — BL Manga, Gay Romance & LGBTQ+ Stories',
+  seoTitle: 'eroticScan – BL Manga, Gay Romance & LGBTQ+ Stories',
 
   seoDescription:
-    'Discover BL manga, gay romance and LGBTQ+ stories on eroticScan. Explore captivating characters, heartfelt romances, fantasy worlds and unforgettable stories. Find your next favourite read.',
+    'Discover original BL manga, gay romance and LGBTQ+ webtoons on eroticScan. Explore captivating stories, fantasy, drama, romance, supernatural adventures and new chapters.',
 
-  supportEmail: 'support@eroticscan.com',
-  creatorsEmail: 'creators@eroticscan.com',
-  privacyEmail: 'privacy@eroticscan.com',
-  legalEmail: 'legal@eroticscan.com',
-
-  discordInviteText: 'discord.gg/eroticscan',
+  supportEmail: 'support@eroticscans.org',
+  discordUrl: 'https://discord.gg/PCmApbFh7',
+  discordLabel: 'discord.gg/PCmApbFh7',
 } as const;

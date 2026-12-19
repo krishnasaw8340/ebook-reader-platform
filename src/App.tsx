@@ -16,11 +16,16 @@ import { SeriesList } from './pages/Series/SeriesList';
 import { SeriesDetails } from './pages/Series/SeriesDetails';
 import { Library } from './pages/Library/Library';
 
-// Support & Legal Pages
+// Support, Trust & Legal Pages
 import { TermsOfService } from './pages/Support/TermsOfService';
 import { PrivacyPolicy } from './pages/Support/PrivacyPolicy';
 import { CoinPolicy } from './pages/Support/CoinPolicy';
 import { ContactSupport } from './pages/Support/ContactSupport';
+import { About } from './pages/Support/About';
+import { HelpCenter } from './pages/Support/HelpCenter';
+import { AgePolicy } from './pages/Support/AgePolicy';
+import { CopyrightPolicy } from './pages/Support/CopyrightPolicy';
+import { NotFound } from './pages/NotFound/NotFound';
 
 // Admin CMS
 import { AdminRoute } from './admin/guards/AdminRoute';
@@ -99,15 +104,20 @@ const AppContent: React.FC = () => {
           />
           <Route path="/login" element={<Login />} />
           <Route path="/browse" element={<Browse />} />
+          <Route path="/genres/:slug" element={<Browse />} />
           <Route path="/series" element={<SeriesList />} />
           <Route path="/series/book/:bookId" element={<BookDetails />} />
           <Route path="/series/:slug" element={<SeriesDetails />} />
           <Route path="/library" element={<Library />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/help" element={<HelpCenter />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/coin-policy" element={<CoinPolicy />} />
+          <Route path="/age-policy" element={<AgePolicy />} />
+          <Route path="/copyright" element={<CopyrightPolicy />} />
           <Route path="/support" element={<ContactSupport />} />
-          <Route path="/contact" element={<ContactSupport />} />
+          <Route path="/contact" element={<Navigate to="/support" replace />} />
 
           {/* Admin CMS Nested Routes with Guard */}
           <Route
@@ -138,6 +148,9 @@ const AppContent: React.FC = () => {
             <Route path="pricing" element={<AdminPricing />} />
             <Route path="settings" element={<AdminDashboard />} />
           </Route>
+
+          {/* Catch-all 404 (prevents Soft 404) */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
 

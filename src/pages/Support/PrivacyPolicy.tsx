@@ -1,6 +1,10 @@
 import React, { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
-import { ShieldCheck, Lock, Eye, Database, Clock } from 'lucide-react';
+import { Seo } from '../../components/common/Seo';
+import { BRAND } from '../../config/brand';
+import { buildBreadcrumbJsonLd } from '../../lib/seo';
+import { ShieldCheck, Clock } from 'lucide-react';
 import styles from './SupportPages.module.css';
 
 export const PrivacyPolicy: React.FC = () => {
@@ -21,6 +25,15 @@ export const PrivacyPolicy: React.FC = () => {
 
   return (
     <div className={styles.pageWrapper}>
+      <Seo
+        title="Privacy Policy – eroticScan"
+        description="Learn how eroticScan collects, stores, protects, and uses account, reading progress, and transaction data."
+        canonicalPath="/privacy"
+        jsonLd={buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Privacy Policy', path: '/privacy' },
+        ])}
+      />
       <div className={styles.glow} />
       <div className={styles.container}>
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Privacy Policy' }]} />
@@ -32,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
             </span>
             <span className={styles.metaText}>
               <Clock size={12} style={{ display: 'inline', marginRight: 4 }} />
-              Last Updated: September 2026
+              Last Updated: December 2026
             </span>
           </div>
           <h1 className={styles.title}>Privacy Policy</h1>
@@ -67,7 +80,7 @@ export const PrivacyPolicy: React.FC = () => {
               <ul className={styles.list}>
                 <li><strong>Account Data:</strong> Email address, display name, username, and encrypted credentials.</li>
                 <li><strong>Verification Records:</strong> Time-stamped One-Time Password (OTP) validation logs for account safety.</li>
-                <li><strong>Wallet & Transactions:</strong> Virtual coin balances, sandbox payment histories, order IDs, and unlocked volume identifiers.</li>
+                <li><strong>Wallet &amp; Transactions:</strong> Virtual coin balances, payment records, order IDs, and unlocked book/chapter identifiers.</li>
                 <li><strong>Technical Telemetry:</strong> Browser specifications, viewport dimensions for canvas layout calculations, network round-trip latency, and IP addresses.</li>
               </ul>
             </section>
@@ -140,9 +153,9 @@ export const PrivacyPolicy: React.FC = () => {
                 To provide fast, resilient media delivery, eroticScan partners with trusted enterprise cloud infrastructure providers:
               </p>
               <ul className={styles.list}>
-                <li><strong>Cloudflare R2 &amp; CDN:</strong> Encrypted object storage and edge delivery for high-resolution manga pages, covers, and chapter volumes.</li>
-                <li><strong>Resend / SMTP Infrastructure:</strong> Transactional dispatch of 6-digit verification codes.</li>
-                <li><strong>Sandbox Payment Gateways:</strong> Simulated billing engines with PCI-compliant payment gateways.</li>
+                <li><strong>Cloudflare R2 &amp; CDN:</strong> Object storage and edge delivery for cover artwork and chapter pages.</li>
+                <li><strong>Transactional Email Infrastructure:</strong> Delivery of account verification and password reset OTP codes.</li>
+                <li><strong>Payment Processing:</strong> Secure third-party payment checkout for coin purchases.</li>
               </ul>
             </section>
 
@@ -167,7 +180,7 @@ export const PrivacyPolicy: React.FC = () => {
                 Contact Our Data Protection Team
               </h2>
               <p className={styles.paragraph}>
-                If you have questions regarding our privacy practices or wish to submit a data erasure request, contact our Data Protection Officer at <a href="mailto:privacy@eroticscan.com" style={{ color: 'var(--color-brand-primary)' }}>privacy@eroticscan.com</a> or message us via our <a href="/support" style={{ color: 'var(--color-brand-primary)' }}>Support Center</a>.
+                If you have questions regarding our privacy practices or wish to submit a data erasure request, contact us at <a href={`mailto:${BRAND.supportEmail}`} style={{ color: 'var(--color-brand-primary)' }}>{BRAND.supportEmail}</a> or visit our <Link to="/support" style={{ color: 'var(--color-brand-primary)' }}>Support Center</Link>.
               </p>
             </section>
           </main>

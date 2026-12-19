@@ -6,6 +6,7 @@ import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
 import { paymentService } from '../../services/paymentService';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { formatPrice } from '../../utils/formatPrice';
 import styles from './Wallet.module.css';
@@ -197,6 +198,11 @@ export const Wallet: React.FC = () => {
 
   return (
     <div className={styles.wallet}>
+      <Seo
+        title="Coins & Wallet – eroticScan"
+        description="View your eroticScan coin balance and transaction history."
+        noindex
+      />
       <div className="main-container">
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Coins & Wallet' }]} />
 

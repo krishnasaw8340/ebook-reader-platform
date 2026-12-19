@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Layers, Search, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd } from '../../lib/seo';
 import { seriesService } from '../../services/seriesService';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import type { BookSeries, SeriesStatus } from '../../types';
@@ -79,6 +81,27 @@ export const SeriesList: React.FC = () => {
 
   return (
     <div className={styles.seriesPage}>
+      <Seo
+        title="BL Manga & Webtoon Series – eroticScan"
+        description="Explore ongoing, completed, and upcoming BL manga, gay romance, and LGBTQ+ series on eroticScan."
+        canonicalPath="/series"
+        jsonLd={[
+          buildCollectionPageJsonLd({
+            name: 'Series Directory',
+            description:
+              'Serialized BL manga, gay romance, and LGBTQ+ collections on eroticScan.',
+            path: '/series',
+            items: seriesList.map((s) => ({
+              name: s.title,
+              path: `/series/${s.slug || s.id}`,
+            })),
+          }),
+          buildBreadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Series', path: '/series' },
+          ]),
+        ]}
+      />
       <div className="main-container">
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Series' }]} />
 

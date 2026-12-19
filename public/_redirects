@@ -1,0 +1,6 @@
+# Canonical route redirects (consolidate duplicate paths)
+/contact /support 301
+
+# SPA fallback handled automatically by Cloudflare Pages when 404.html is absent
+# Explicit rule for compatibility with non-Pages hosts:
+/* /index.html 200

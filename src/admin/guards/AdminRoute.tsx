@@ -2,6 +2,7 @@ import React from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ShieldAlert, ArrowLeft, LogIn, Lock } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
+import { Seo } from '../../components/common/Seo';
 
 interface AdminRouteProps {
     children: React.ReactNode;
@@ -150,5 +151,10 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
         );
     }
 
-    return <>{children}</>;
+    return (
+        <>
+            <Seo title="Admin – eroticScan" noindex />
+            {children}
+        </>
+    );
 };

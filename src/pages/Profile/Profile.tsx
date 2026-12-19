@@ -19,6 +19,7 @@ import { useAuthStore } from '../../store/auth.store';
 import { userService } from '../../services/userService';
 import { Modal, SuccessBanner, ErrorBanner } from '../../admin/components/AdminUI';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
 import adminStyles from '../../admin/components/AdminUI.module.css';
 import styles from './Profile.module.css';
 
@@ -235,6 +236,11 @@ export const Profile: React.FC = () => {
 
     return (
         <div className={styles.profile}>
+            <Seo
+                title="Account Profile – eroticScan"
+                description="Manage your eroticScan account settings."
+                noindex
+            />
             <div className="main-container">
                 <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Account & Profile' }]} />
                 {/* User Card */}

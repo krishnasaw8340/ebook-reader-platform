@@ -1,5 +1,9 @@
 import React, { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { BRAND } from '../../config/brand';
+import { buildBreadcrumbJsonLd } from '../../lib/seo';
 import { FileText, Clock } from 'lucide-react';
 import styles from './SupportPages.module.css';
 
@@ -21,6 +25,15 @@ export const TermsOfService: React.FC = () => {
 
   return (
     <div className={styles.pageWrapper}>
+      <Seo
+        title="Terms of Service – eroticScan"
+        description="Review the Terms of Service for using eroticScan, creating an account, reading BL manga and webtoons, and unlocking chapters with coins."
+        canonicalPath="/terms"
+        jsonLd={buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Terms of Service', path: '/terms' },
+        ])}
+      />
       <div className={styles.glow} />
       <div className={styles.container}>
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Terms of Service' }]} />
@@ -32,7 +45,7 @@ export const TermsOfService: React.FC = () => {
             </span>
             <span className={styles.metaText}>
               <Clock size={12} style={{ display: 'inline', marginRight: 4 }} />
-              Last Updated: September 2026
+              Last Updated: December 2026
             </span>
           </div>
           <h1 className={styles.title}>Terms of Service</h1>
@@ -115,13 +128,13 @@ export const TermsOfService: React.FC = () => {
                 eroticScan utilizes virtual tokens known as <strong>eroticScan Coins</strong> to facilitate chapter unlocks and volume acquisitions.
               </p>
               <ul className={styles.list}>
-                <li><strong>Payment Processing:</strong> Coin purchases use PayPal checkout. Test environments may use PayPal Sandbox; live payments may charge the displayed price.</li>
-                <li><strong>Payment Confirmation:</strong> Coins are credited after the backend verifies successful payment with PayPal.</li>
-                <li><strong>Permanency of Unlocks:</strong> Once a chapter or book is unlocked with coins, it remains permanently accessible under your account's "My Library" catalog, provided the account remains in good standing.</li>
-                <li><strong>Non-Refundable:</strong> Virtual coins spent on chapter views or immediate reading rights are final and non-refundable once content streaming has begun.</li>
+                <li><strong>Payment Processing:</strong> Coin purchases are processed through secure third-party payment checkout.</li>
+                <li><strong>Payment Confirmation:</strong> Coins are credited after the backend verifies successful payment confirmation.</li>
+                <li><strong>Permanency of Unlocks:</strong> Once a chapter or book is unlocked with coins, it remains accessible under your account while your account remains in good standing.</li>
+                <li><strong>Non-Refundable:</strong> Virtual coins spent on chapter or book unlocks are final and non-refundable once access is granted.</li>
               </ul>
               <div className={`${styles.calloutBox} ${styles.calloutSuccess}`}>
-                For current coin package prices and payment steps, see the <a href="/coin-policy" style={{ color: 'var(--color-brand-primary)', fontWeight: 'bold' }}>Coin Policy</a>.
+                For how coins and unlocks work, see the <Link to="/coin-policy" style={{ color: 'var(--color-brand-primary)', fontWeight: 'bold' }}>Coin Policy</Link>.
               </div>
             </section>
 
@@ -166,7 +179,7 @@ export const TermsOfService: React.FC = () => {
                 Inquiries & Legal Notices
               </h2>
               <p className={styles.paragraph}>
-                For inquiries, copyright concerns, DMCA takedown requests, or questions regarding these Terms, contact our legal counsel via email at <a href="mailto:legal@eroticscan.com" style={{ color: 'var(--color-brand-primary)' }}>legal@eroticscan.com</a> or visit our <a href="/support" style={{ color: 'var(--color-brand-primary)' }}>Contact Support</a> page.
+                For inquiries, copyright concerns, takedown requests, or questions regarding these Terms, contact us via email at <a href={`mailto:${BRAND.supportEmail}`} style={{ color: 'var(--color-brand-primary)' }}>{BRAND.supportEmail}</a> or visit our <Link to="/support" style={{ color: 'var(--color-brand-primary)' }}>Contact Support</Link> page.
               </p>
             </section>
           </main>

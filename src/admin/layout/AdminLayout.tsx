@@ -148,7 +148,7 @@ export const AdminLayout: React.FC = () => {
                                 className={styles.adminAvatar}
                             />
                             <div className={styles.adminInfo}>
-                                <span className={styles.adminEmail}>{user?.email || 'admin@eroticscan.com'}</span>
+                                <span className={styles.adminEmail}>{user?.email || 'support@eroticscans.org'}</span>
                                 <span className={styles.adminRoleBadge}>Administrator</span>
                             </div>
                         </div>

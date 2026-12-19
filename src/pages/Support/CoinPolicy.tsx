@@ -1,6 +1,9 @@
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { BRAND } from '../../config/brand';
+import { buildBreadcrumbJsonLd } from '../../lib/seo';
 import { Coins, Sparkles, Shield, ArrowRight } from 'lucide-react';
 import styles from './SupportPages.module.css';
 
@@ -13,16 +16,24 @@ export const CoinPolicy: React.FC = () => {
 
   const tocItems = [
     { id: 'overview', label: '1. What are eroticScan Coins?' },
-    { id: 'payment-flow', label: '2. Payments & Testing' },
-    { id: 'packages-bonus', label: '3. Coin Packages' },
-    { id: 'unlock-mechanics', label: '4. Chapter & Volume Unlocks' },
+    { id: 'payment-flow', label: '2. Purchases & Verification' },
+    { id: 'packages', label: '3. Available Coin Packages' },
+    { id: 'unlock-mechanics', label: '4. Free vs. Paid Content' },
     { id: 'refunds-transfers', label: '5. Non-Refundable & Transfer Terms' },
-    { id: 'creator-royalties', label: '6. Creator Revenue Model' },
-    { id: 'faq', label: '7. Coin FAQ' }
+    { id: 'faq', label: '6. Coin FAQ' },
   ];
 
   return (
     <div className={styles.pageWrapper}>
+      <Seo
+        title="Coin Policy – eroticScan"
+        description="Understand how eroticScan Coins work, how free and paid chapters are unlocked, server-verified purchases, and wallet terms."
+        canonicalPath="/coin-policy"
+        jsonLd={buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Coin Policy', path: '/coin-policy' },
+        ])}
+      />
       <div className={styles.glow} />
       <div className={styles.container}>
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Coin Policy' }]} />
@@ -34,24 +45,23 @@ export const CoinPolicy: React.FC = () => {
             </span>
             <span className={styles.metaText}>
               <Shield size={12} style={{ display: 'inline', marginRight: 4, color: 'var(--color-status-success)' }} />
-              Server-Verified Payments
+              Server-Verified Balances
             </span>
           </div>
           <h1 className={styles.title}>eroticScan Coin Policy</h1>
           <p className={styles.subtitle}>
-            Learn how coin purchases, wallet balances, and chapter unlocks work.
+            Learn how coin purchases, wallet balances, and chapter or book unlocks work on eroticScan.
           </p>
         </header>
 
-        {/* Feature highlight cards */}
         <div className={styles.cardsGrid}>
           <div className={styles.featureCard}>
             <div className={styles.featureIconWrapper}>
               <Coins size={22} />
             </div>
-            <div className={styles.featureTitle}>Instant Micro-Unlocks</div>
+            <div className={styles.featureTitle}>Chapter &amp; Book Unlocks</div>
             <p className={styles.featureDesc}>
-              Unlock individual manga chapters for as little as 2 to 5 coins without waiting for entire book releases.
+              Use coins from your account wallet to unlock paid chapters or full books directly from their detail or reader pages.
             </p>
           </div>
 
@@ -59,9 +69,9 @@ export const CoinPolicy: React.FC = () => {
             <div className={styles.featureIconWrapper}>
               <Shield size={22} />
             </div>
-            <div className={styles.featureTitle}>Permanent Ownership</div>
+            <div className={styles.featureTitle}>Account-Linked Access</div>
             <p className={styles.featureDesc}>
-              Any volume or chapter unlocked with coins remains in your personal cloud library forever.
+              Unlocked chapters and books are recorded on your account so you can continue reading across signed-in devices.
             </p>
           </div>
 
@@ -71,13 +81,12 @@ export const CoinPolicy: React.FC = () => {
             </div>
             <div className={styles.featureTitle}>Verified Payments</div>
             <p className={styles.featureDesc}>
-              Coins are credited after the payment provider confirms a successful purchase.
+              Coins are credited only after our backend verifies payment confirmation from checkout.
             </p>
           </div>
         </div>
 
         <div className={styles.contentLayout}>
-          {/* Quick Jump Sidebar */}
           <aside className={styles.tocSidebar}>
             <div className={styles.tocTitle}>Table of Contents</div>
             <nav className={styles.tocList}>
@@ -88,9 +97,9 @@ export const CoinPolicy: React.FC = () => {
               ))}
             </nav>
             <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid var(--color-border)' }}>
-              <button 
+              <button
                 onClick={() => navigate('/wallet')}
-                className={styles.submitBtn} 
+                className={styles.submitBtn}
                 style={{ width: '100%', fontSize: '12px', padding: '10px' }}
               >
                 Go to My Wallet <ArrowRight size={14} />
@@ -98,7 +107,6 @@ export const CoinPolicy: React.FC = () => {
             </div>
           </aside>
 
-          {/* Main Document Body */}
           <main className={styles.docCard}>
             <section id="overview" className={styles.section}>
               <h2 className={styles.sectionTitle}>
@@ -106,100 +114,71 @@ export const CoinPolicy: React.FC = () => {
                 What are eroticScan Coins?
               </h2>
               <p className={styles.paragraph}>
-                <strong>eroticScan Coins</strong> are digital platform credits specifically engineered to provide an effortless, friction-free reading experience. Instead of charging your credit card small amounts for individual 20-page chapters, you hold a balance of coins and spend them instantly with a single tap in the reader.
+                <strong>eroticScan Coins</strong> are digital credits held in your eroticScan wallet and used to unlock paid chapters or books on the platform.
               </p>
             </section>
 
             <section id="payment-flow" className={styles.section}>
               <h2 className={styles.sectionTitle}>
                 <span className={styles.sectionNumber}>2</span>
-                Payments & Testing
+                Purchases &amp; Verification
               </h2>
               <p className={styles.paragraph}>
-                To purchase coins, create an order on the wallet page, enter its one-time code in the eroticScan Discord payment channel, and complete checkout through PayPal. The website checks the order status automatically.
+                Select an available package on your Wallet page to begin checkout through our secure third-party payment provider. Coins are credited only after the backend verifies successful payment completion, and every credit or debit is recorded in your wallet transaction history.
               </p>
-              <ul className={styles.list}>
-                <li>Coins are added only after the backend verifies PayPal payment confirmation.</li>
-                <li>Sandbox PayPal accounts are used for testing; live PayPal transactions may charge real money.</li>
-                <li>Your updated coin balance appears automatically after a successful purchase.</li>
-              </ul>
               <div className={`${styles.calloutBox} ${styles.calloutInfo}`}>
-                <strong>Important:</strong> Check the displayed price and PayPal account environment before approving a payment.
+                <strong>Important:</strong> Review the displayed package price and currency carefully before confirming a purchase.
               </div>
             </section>
 
-            <section id="packages-bonus" className={styles.section}>
+            <section id="packages" className={styles.section}>
               <h2 className={styles.sectionTitle}>
                 <span className={styles.sectionNumber}>3</span>
-                Packages, Tiers & Bonus Incentives
+                Available Coin Packages
               </h2>
               <p className={styles.paragraph}>
-                Coin packages currently available:
+                Active coin packages and their current prices are always displayed inside your signed-in <Link to="/wallet" style={{ color: 'var(--color-brand-primary)' }}>Wallet</Link> page. Availability and pricing may change over time.
               </p>
-              <ul className={styles.list}>
-                <li><strong>500 Coins:</strong> $4.99</li>
-                <li><strong>1,200 Coins:</strong> $9.99</li>
-                <li><strong>3,500 Coins:</strong> $24.99</li>
-                <li><strong>8,000 Coins:</strong> $49.99</li>
-              </ul>
             </section>
 
             <section id="unlock-mechanics" className={styles.section}>
               <h2 className={styles.sectionTitle}>
                 <span className={styles.sectionNumber}>4</span>
-                Chapter & Volume Unlock Mechanics
+                Free vs. Paid Content
               </h2>
-              <p className={styles.paragraph}>
-                eroticScan supports two primary reading access models:
-              </p>
               <ul className={styles.list}>
-                <li><strong>Free Chapters:</strong> Most series provide the first 2–3 chapters completely free to all registered readers without requiring any coins.</li>
-                <li><strong>Pay-per-Chapter:</strong> Locked chapters are priced between 2 and 5 coins depending on chapter length and visual rendering complexity.</li>
-                <li><strong>Full Volume Bundle:</strong> When you purchase a complete Volume bundle, all current and future chapters included in that volume are permanently unlocked with a 20% discount.</li>
+                <li><strong>Free Chapters &amp; Books:</strong> Titles marked FREE can be read without spending coins.</li>
+                <li><strong>Pay-per-Chapter:</strong> Individual paid chapters show their exact coin cost before unlocking.</li>
+                <li><strong>Full Book Purchases:</strong> Books priced as a single purchase show their exact coin cost before unlocking.</li>
               </ul>
             </section>
 
             <section id="refunds-transfers" className={styles.section}>
               <h2 className={styles.sectionTitle}>
                 <span className={styles.sectionNumber}>5</span>
-                Non-Refundable & Transferability Terms
+                Non-Refundable &amp; Transferability Terms
               </h2>
               <p className={styles.paragraph}>
-                eroticScan Coins have no real-world monetary redemption value and cannot be exchanged back into fiat currency or cryptocurrency:
-              </p>
-              <ul className={styles.list}>
-                <li><strong>No Expiration:</strong> Coins credited to your wallet balance never expire as long as your account remains active.</li>
-                <li><strong>Non-Transferable:</strong> Coins cannot be traded, gifted between disparate user accounts, or auctioned on secondary markets.</li>
-                <li><strong>Finality:</strong> Once spent to decrypt and unlock a chapter for streaming, coin deductions are final.</li>
-              </ul>
-            </section>
-
-            <section id="creator-royalties" className={styles.section}>
-              <h2 className={styles.sectionTitle}>
-                <span className={styles.sectionNumber}>6</span>
-                Creator Revenue Model & Royalties
-              </h2>
-              <p className={styles.paragraph}>
-                eroticScan is built creator-first. 70% of all coins spent unlocking chapters are credited to the creator or publisher's royalty pool. In Creator Studio (Admin), mangaka can track chapter-by-chapter reader engagement, coin unlock velocity, and projected revenue splits.
+                eroticScan Coins have no cash redemption value and cannot be exchanged back into currency or transferred between accounts. Once spent to unlock a chapter or book, coin deductions are final.
               </p>
             </section>
 
             <section id="faq" className={styles.section}>
               <h2 className={styles.sectionTitle}>
-                <span className={styles.sectionNumber}>7</span>
-                Frequently Asked Questions
+                <span className={styles.sectionNumber}>6</span>
+                Coin FAQ
               </h2>
               <div className={styles.list}>
                 <div style={{ marginBottom: '16px' }}>
                   <strong>Q: What happens if a chapter fails to load after I spent coins?</strong>
                   <p className={styles.paragraph} style={{ margin: '4px 0 0 0' }}>
-                    Once unlocked, the chapter receipt is permanently recorded in your database account. Refreshing the browser or switching devices will never require re-spending coins.
+                    Unlocks are recorded server-side on your account. Refreshing the page or signing in on another device will not charge you again for an unlocked chapter or book.
                   </p>
                 </div>
-                <div style={{ marginBottom: '16px' }}>
-                  <strong>Q: Can I get free coins?</strong>
+                <div>
+                  <strong>Q: Who do I contact about a wallet or payment issue?</strong>
                   <p className={styles.paragraph} style={{ margin: '4px 0 0 0' }}>
-                    Yes! eroticScan awards promotional coins during welcome registration events, daily check-in streaks, and community reading challenges.
+                    Email <a href={`mailto:${BRAND.supportEmail}`} style={{ color: 'var(--color-brand-primary)' }}>{BRAND.supportEmail}</a> or visit the <Link to="/support" style={{ color: 'var(--color-brand-primary)' }}>Contact Support</Link> page.
                   </p>
                 </div>
               </div>

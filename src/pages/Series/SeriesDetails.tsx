@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Bell, BellOff, Bookmark, BookOpen, Clock, Coins, Layers, Lock, Play, Sparkles, Star } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { buildBreadcrumbJsonLd, buildSeriesJsonLd } from '../../lib/seo';
 import { seriesService } from '../../services/seriesService';
 import { chapterService } from '../../services/chapterService';
 import { libraryService } from '../../services/libraryService';
@@ -126,6 +128,11 @@ export const SeriesDetails: React.FC = () => {
   if (error || !series) {
     return (
       <div className={styles.seriesPage}>
+        <Seo
+          title="Series Not Found – eroticScan"
+          description="The requested series is unavailable on eroticScan."
+          noindex
+        />
         <div className="main-container">
           <div className={styles.stateBox}>
             <AlertTriangle size={38} color="#f59e0b" />
@@ -142,9 +149,32 @@ export const SeriesDetails: React.FC = () => {
 
   const totalBooks = books.length;
   const totalChapters = books.reduce((sum, b) => sum + (b.chapterCount ?? 0), 0);
+  const seriesCanonical = `/series/${series.slug || series.id}`;
+  const seriesSeoDesc =
+    series.description ||
+    `Explore ${series.title} on eroticScan — BL manga, gay romance and LGBTQ+ stories.`;
 
   return (
     <div className={styles.seriesPage}>
+      <Seo
+        title={`${series.title} – Series on eroticScan`}
+        description={seriesSeoDesc}
+        canonicalPath={seriesCanonical}
+        image={series.cover_image}
+        jsonLd={[
+          buildSeriesJsonLd({
+            name: series.title,
+            description: series.description || null,
+            path: seriesCanonical,
+            image: series.cover_image || null,
+          }),
+          buildBreadcrumbJsonLd([
+            { name: 'Home', path: '/' },
+            { name: 'Series', path: '/series' },
+            { name: series.title, path: seriesCanonical },
+          ]),
+        ]}
+      />
       <div className="main-container">
         <Breadcrumbs
           items={[

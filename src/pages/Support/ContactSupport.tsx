@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { BRAND } from '../../config/brand';
+import { buildBreadcrumbJsonLd } from '../../lib/seo';
 import { 
   Headphones, 
   Mail, 
@@ -8,7 +11,6 @@ import {
   ChevronDown, 
   ChevronUp, 
   CheckCircle2, 
-  Clock, 
   Sparkles
 } from 'lucide-react';
 import styles from './SupportPages.module.css';
@@ -25,15 +27,15 @@ const FAQS: FAQ[] = [
   },
   {
     question: "How do I toggle between continuous Vertical Scroll (Webtoon) and Single Page mode?",
-    answer: "While reading any chapter in the eroticScan Reader, click or tap the screen to bring up the reading navigation overlay. In the settings drawer, choose between 'Vertical Webtoon', 'Single Page', and 'Double Page Spread'."
+    answer: "While reading any chapter in the eroticScan Reader, click or tap the screen to bring up the reading navigation overlay. In the settings drawer, choose your preferred reading mode."
   },
   {
     question: "How do coin purchases work?",
-    answer: "Create an order in your wallet, enter its one-time code in the eroticScan Discord payment channel, then complete PayPal checkout. Coins are added after payment is verified. PayPal Sandbox is for testing; live payments may charge real money."
+    answer: "Open your Wallet page, select an active coin package, and complete checkout through our secure payment flow. Coins are credited after the backend verifies payment confirmation."
   },
   {
-    question: "How can I publish my own manga or webtoon series on eroticScan?",
-    answer: "If you have an ADMIN or Creator account, simply navigate to Creator Studio (/admin) where you can use the Book Wizard, manage Volumes, and upload page assets directly."
+    question: "How can I reach eroticScan for copyright or partnership inquiries?",
+    answer: `Email us directly at ${BRAND.supportEmail} with details about your request.`
   }
 ];
 
@@ -76,6 +78,15 @@ export const ContactSupport: React.FC = () => {
 
   return (
     <div className={styles.pageWrapper}>
+      <Seo
+        title="Contact Support – eroticScan"
+        description="Contact eroticScan support for account help, reader issues, wallet questions, copyright notices, or creator inquiries."
+        canonicalPath="/support"
+        jsonLd={buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Contact Support', path: '/support' },
+        ])}
+      />
       <div className={styles.glow} />
       <div className={styles.container}>
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Contact Support' }]} />
@@ -85,14 +96,10 @@ export const ContactSupport: React.FC = () => {
             <span className={styles.badge}>
               <Headphones size={12} /> eroticScan Help Desk
             </span>
-            <span className={styles.metaText}>
-              <Clock size={12} style={{ display: 'inline', marginRight: 4, color: 'var(--color-status-success)' }} />
-              Typical response time: under 2 hours
-            </span>
           </div>
           <h1 className={styles.title}>Contact Support & Help Center</h1>
           <p className={styles.subtitle}>
-            Have an issue with reader loading, coin purchases, or account verification? Our technical team and community are here to help.
+            Have an issue with reader loading, coin purchases, or account verification? Reach out to our team at {BRAND.supportEmail}.
           </p>
         </header>
 
@@ -152,7 +159,7 @@ export const ContactSupport: React.FC = () => {
                     <input
                       type="email"
                       required
-                      placeholder="e.g. reader@eroticscan.com"
+                      placeholder="e.g. you@example.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className={styles.inputField}
@@ -238,9 +245,9 @@ export const ContactSupport: React.FC = () => {
                   <Mail size={18} />
                 </div>
                 <div className={styles.channelDetail}>
-                  <h5>Helpdesk Email</h5>
-                  <p>Inquiries regarding reader accounts & technical issues.</p>
-                  <a href="mailto:support@eroticscan.com">support@eroticscan.com</a>
+                  <h5>Support Email</h5>
+                  <p>Reader accounts, technical issues, privacy, and copyright requests.</p>
+                  <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>
                 </div>
               </div>
 
@@ -249,9 +256,9 @@ export const ContactSupport: React.FC = () => {
                   <Sparkles size={18} />
                 </div>
                 <div className={styles.channelDetail}>
-                  <h5>Creator Partnerships</h5>
-                  <p>For independent mangaka, publishers, and studio licensing.</p>
-                  <a href="mailto:creators@eroticscan.com">creators@eroticscan.com</a>
+                  <h5>Creator &amp; General Inquiries</h5>
+                  <p>For independent creators, publishers, and licensing questions.</p>
+                  <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>
                 </div>
               </div>
 
@@ -261,8 +268,10 @@ export const ContactSupport: React.FC = () => {
                 </div>
                 <div className={styles.channelDetail}>
                   <h5>Discord Community</h5>
-                  <p>Connect with other readers and get real-time status alerts.</p>
-                  <a href="https://discord.gg" target="_blank" rel="noreferrer">discord.gg/eroticscan</a>
+                  <p>Connect with other readers and get updates.</p>
+                  <a href={BRAND.discordUrl} target="_blank" rel="noopener noreferrer">
+                    {BRAND.discordLabel}
+                  </a>
                 </div>
               </div>
             </div>

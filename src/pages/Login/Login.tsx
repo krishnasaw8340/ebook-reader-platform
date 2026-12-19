@@ -18,6 +18,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
 import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBackground';
 import styles from './Login.module.css';
 
@@ -186,6 +187,11 @@ export const Login: React.FC = () => {
 
   return (
     <div className={styles.login}>
+      <Seo
+        title="Sign In – eroticScan"
+        description="Sign in or create an account on eroticScan."
+        noindex
+      />
       <AnimatedMangaBackground overlayIntensity="light" />
       <div className={styles.backgroundGlow} />
 

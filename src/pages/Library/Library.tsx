@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Bookmark, BookOpen, Compass, Search } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
 import { useAuthStore } from '../../store/auth.store';
 import {
   libraryService,
@@ -95,6 +96,11 @@ export const Library: React.FC = () => {
 
   return (
     <div className={styles.library}>
+      <Seo
+        title="My Library – eroticScan"
+        description="Your personal eroticScan bookmarks, reading list, and followed series."
+        noindex
+      />
       <div className="main-container">
         <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'My Library' }]} />
 

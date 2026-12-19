@@ -23,6 +23,8 @@ import { seriesService } from '../../services/seriesService';
 import { libraryService, type BookReadingStatusType } from '../../services/libraryService';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { buildBookJsonLd, buildBreadcrumbJsonLd } from '../../lib/seo';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { getSeriesCover, getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from './BookDetails.module.css';
@@ -279,8 +281,55 @@ export const BookDetails: React.FC = () => {
         { label: displayTitle },
       ];
 
+  const canonicalBookPath = currentBook
+    ? `/book/${currentBook.slug || currentBook.id}`
+    : series
+      ? `/series/${series.slug || series.id}`
+      : `/book/${bookId || ''}`;
+  const seoBookDesc =
+    currentBook?.description ||
+    currentBook?.summary ||
+    series?.description ||
+    `Read ${displayTitle} on eroticScan — BL manga, gay romance and LGBTQ+ stories.`;
+
   return (
     <div className={styles.detailsPage}>
+      <Seo
+        title={`${displayTitle} – Read on eroticScan`}
+        description={seoBookDesc}
+        canonicalPath={canonicalBookPath}
+        image={coverSrc}
+        type="book"
+        jsonLd={[
+          buildBookJsonLd({
+            name: displayTitle,
+            description: seoBookDesc,
+            path: canonicalBookPath,
+            image: coverSrc,
+            genres: displayGenres,
+            authorName: currentBook?.author || null,
+            illustratorName: currentBook?.artist || null,
+            datePublished: currentBook?.publishedAt || currentBook?.releaseDate || null,
+            inLanguage: currentBook?.language || null,
+            seriesName: series?.title || null,
+            seriesPath: series ? `/series/${series.slug || series.id}` : null,
+          }),
+          buildBreadcrumbJsonLd(
+            series
+              ? [
+                  { name: 'Home', path: '/' },
+                  { name: 'Series', path: '/series' },
+                  { name: series.title, path: `/series/${series.slug || series.id}` },
+                  { name: displayTitle, path: canonicalBookPath },
+                ]
+              : [
+                  { name: 'Home', path: '/' },
+                  { name: 'Browse', path: '/browse' },
+                  { name: displayTitle, path: canonicalBookPath },
+                ],
+          ),
+        ]}
+      />
       {/* Cinematic Banner Backdrop */}
       <div className={styles.backdropContainer}>
         <div 

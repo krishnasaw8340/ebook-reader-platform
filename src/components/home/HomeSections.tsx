@@ -827,7 +827,7 @@ export const GenreDiscoverySection: React.FC = () => {
       targetId: genre.id,
       queryText: genre.name,
     });
-    navigate(`/browse?genres=${encodeURIComponent(genre.slug || genre.name)}`);
+    navigate(`/genres/${encodeURIComponent(genre.slug || genre.name.toLowerCase())}`);
   };
 
   if (!loading && genres.length === 0) {

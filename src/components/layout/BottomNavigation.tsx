@@ -1,11 +1,10 @@
 import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Home, Layers, Compass, Bookmark, Coins, User } from 'lucide-react';
 import { motion } from 'framer-motion';
 import styles from './Layout.module.css';
 
 export const BottomNavigation: React.FC = () => {
-  const navigate = useNavigate();
   const location = useLocation();
 
   const navItems = [
@@ -25,10 +24,11 @@ export const BottomNavigation: React.FC = () => {
           const Icon = item.icon;
 
           return (
-            <div 
-              key={item.label} 
-              className={styles.bottomNavItem} 
-              onClick={() => navigate(item.path)}
+            <Link
+              key={item.label}
+              to={item.path}
+              className={styles.bottomNavItem}
+              style={{ textDecoration: 'none' }}
             >
               <div className={styles.iconWrapper}>
                 {isActive && (
@@ -46,7 +46,7 @@ export const BottomNavigation: React.FC = () => {
               <span className={isActive ? styles.activeLabel : styles.inactiveLabel}>
                 {item.label}
               </span>
-            </div>
+            </Link>
           );
         })}
       </div>

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Search, Compass, SlidersHorizontal, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { catalogService, type DiscoveryCategoryItem } from '../../services/catalogService';
 import { bookService } from '../../services/bookService';
 import { homeService } from '../../services/homeService';
 import type { Book } from '../../types';
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
+import { Seo } from '../../components/common/Seo';
+import { buildBreadcrumbJsonLd, buildCollectionPageJsonLd } from '../../lib/seo';
 import styles from './Browse.module.css';
 
 const SORT_OPTIONS = [
@@ -26,11 +28,14 @@ const parseParamList = (raw: string | null): string[] =>
 
 export const Browse: React.FC = () => {
   const navigate = useNavigate();
+  const { slug: genreRouteSlug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [query, setQuery] = useState(searchParams.get('q') || searchParams.get('search') || '');
   const [selectedGenres, setSelectedGenres] = useState<string[]>(() =>
-    parseParamList(searchParams.get('genres') || searchParams.get('genre')),
+    genreRouteSlug
+      ? [genreRouteSlug]
+      : parseParamList(searchParams.get('genres') || searchParams.get('genre')),
   );
   const [selectedTropes, setSelectedTropes] = useState<string[]>(() =>
     parseParamList(searchParams.get('tropes') || searchParams.get('tag')),
@@ -65,8 +70,17 @@ export const Browse: React.FC = () => {
     };
   }, []);
 
+  // Sync route slug when navigating between /genres/:slug links
+  useEffect(() => {
+    if (genreRouteSlug) {
+      setSelectedGenres([genreRouteSlug]);
+      setPage(1);
+    }
+  }, [genreRouteSlug]);
+
   // Sync state -> URL searchParams so reload restores every filter
   useEffect(() => {
+    if (genreRouteSlug) return;
     const next = new URLSearchParams();
     if (query.trim()) next.set('q', query.trim());
     if (selectedGenres.length > 0) next.set('genres', selectedGenres.join(','));
@@ -75,7 +89,7 @@ export const Browse: React.FC = () => {
     if (sortKey !== 'latest') next.set('sort', sortKey);
     if (page > 1) next.set('page', String(page));
     setSearchParams(next, { replace: true });
-  }, [query, selectedGenres, selectedTropes, selectedMoods, sortKey, page, setSearchParams]);
+  }, [genreRouteSlug, query, selectedGenres, selectedTropes, selectedMoods, sortKey, page, setSearchParams]);
 
   // Fetch filtered books directly from PostgreSQL via backend
   useEffect(() => {
@@ -144,13 +158,72 @@ export const Browse: React.FC = () => {
     selectedTropes.length > 0 ||
     selectedMoods.length > 0;
 
+  const matchedGenre = genreRouteSlug
+    ? genresList.find((g) => g.slug === genreRouteSlug)
+    : null;
+  const genreDisplayName =
+    matchedGenre?.name ||
+    (genreRouteSlug
+      ? genreRouteSlug
+          .replace(/-/g, ' ')
+          .replace(/\b\w/g, (ch) => ch.toUpperCase())
+      : null);
+  const seoTitle = genreDisplayName
+    ? `${genreDisplayName} BL Manga & Stories – eroticScan`
+    : 'Browse BL Manga, Gay Romance & LGBTQ+ Stories – eroticScan';
+  const seoDescription = genreDisplayName
+    ? matchedGenre?.description ||
+      `Explore ${genreDisplayName} BL manga, gay romance, and LGBTQ+ webtoons on eroticScan.`
+    : 'Browse and filter published BL manga, gay romance, and LGBTQ+ webtoons on eroticScan by genre, trope, reading mood, and latest updates.';
+  const canonicalPath = genreRouteSlug
+    ? `/genres/${encodeURIComponent(genreRouteSlug)}`
+    : '/browse';
+
   return (
     <div className={styles.browse}>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        canonicalPath={canonicalPath}
+        jsonLd={[
+          buildCollectionPageJsonLd({
+            name: genreDisplayName || 'Browse Catalog',
+            description: seoDescription,
+            path: canonicalPath,
+            items: books.map((b) => ({
+              name: b.title,
+              path: `/book/${b.slug || b.id}`,
+            })),
+          }),
+          buildBreadcrumbJsonLd(
+            genreDisplayName
+              ? [
+                  { name: 'Home', path: '/' },
+                  { name: 'Browse', path: '/browse' },
+                  { name: genreDisplayName, path: canonicalPath },
+                ]
+              : [
+                  { name: 'Home', path: '/' },
+                  { name: 'Browse', path: '/browse' },
+                ],
+          ),
+        ]}
+      />
       <div className="main-container">
-        <Breadcrumbs items={[{ label: 'Home', path: '/' }, { label: 'Browse Catalog' }]} />
+        <Breadcrumbs
+          items={
+            genreDisplayName
+              ? [
+                  { label: 'Home', path: '/' },
+                  { label: 'Browse Catalog', path: '/browse' },
+                  { label: genreDisplayName },
+                ]
+              : [{ label: 'Home', path: '/' }, { label: 'Browse Catalog' }]
+          }
+        />
 
         <div className={styles.pageHeader}>
-          <h1>Explore Stories</h1>
+          <h1>{genreDisplayName ? `${genreDisplayName} Stories` : 'Explore Stories'}</h1>
           <p className={styles.subtitle}>
             Filter published BL, gay romance, manga and webtoons by database genres, story tropes and reading moods.
           </p>

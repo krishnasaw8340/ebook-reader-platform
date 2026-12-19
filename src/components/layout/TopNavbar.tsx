@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Search, Coins, Plus, User, Bookmark, Sparkles, LogOut, Shield, ArrowLeft, X, Flame } from 'lucide-react';
 import { useUser } from '../../contexts/UserContext';
@@ -187,20 +187,20 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
         ) : (
           <>
             {/* Brand */}
-            <div className={styles.brand} onClick={() => navigate('/')}>
+            <Link to="/" className={styles.brand} style={{ textDecoration: 'none', color: 'inherit' }}>
               <img src="/Logo/logoEroticScan.svg" alt="eroticScan Logo" className={styles.brandLogoImg} />
               <div className={`${styles.brandName} berkshire-swash-regular`}>erotic<span>Scan</span></div>
-            </div>
+            </Link>
 
             {/* Desktop Nav */}
-            <nav className={styles.desktopNav}>
+            <nav className={styles.desktopNav} aria-label="Primary navigation">
               <ul>
-                <li className={isActive('/') ? styles.activeLink : ''} onClick={() => navigate('/')}>Home</li>
-                <li className={location.pathname.startsWith('/series') ? styles.activeLink : ''} onClick={() => navigate('/series')}>Series</li>
-                <li className={isActive('/browse') ? styles.activeLink : ''} onClick={() => navigate('/browse')}>Browse</li>
-                <li className={location.search.includes('sort=latest') ? styles.activeLink : ''} onClick={() => navigate('/browse?sort=latest')}>Latest Chapters</li>
-                <li onClick={() => { navigate('/'); setTimeout(() => document.getElementById('trending-now')?.scrollIntoView({ behavior: 'smooth' }), 80); }}>Trending</li>
-                <li className={isActive('/library') ? styles.activeLink : ''} onClick={() => navigate('/library')}>Library</li>
+                <li className={isActive('/') ? styles.activeLink : ''}><Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}>Home</Link></li>
+                <li className={location.pathname.startsWith('/series') ? styles.activeLink : ''}><Link to="/series" style={{ color: 'inherit', textDecoration: 'none' }}>Series</Link></li>
+                <li className={isActive('/browse') ? styles.activeLink : ''}><Link to="/browse" style={{ color: 'inherit', textDecoration: 'none' }}>Browse</Link></li>
+                <li className={location.search.includes('sort=latest') ? styles.activeLink : ''}><Link to="/browse?sort=latest" style={{ color: 'inherit', textDecoration: 'none' }}>Latest Chapters</Link></li>
+                <li><Link to="/#trending-now" onClick={(e) => { e.preventDefault(); navigate('/'); setTimeout(() => document.getElementById('trending-now')?.scrollIntoView({ behavior: 'smooth' }), 80); }} style={{ color: 'inherit', textDecoration: 'none' }}>Trending</Link></li>
+                <li className={isActive('/library') ? styles.activeLink : ''}><Link to="/library" style={{ color: 'inherit', textDecoration: 'none' }}>Library</Link></li>
               </ul>
             </nav>
 
