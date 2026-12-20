@@ -249,13 +249,7 @@ export const Library: React.FC = () => {
               {items.map((item) => (
                 <article
                   key={item.bookId}
-                  onClick={() =>
-                    navigate(
-                      item.seriesId
-                        ? `/series/book/${item.slug || item.bookId}`
-                        : `/book/${item.slug || item.bookId}`,
-                    )
-                  }
+                  onClick={() => navigate(`/book/${item.slug || item.bookId}`)}
                   style={{
                     background: 'var(--color-surface)',
                     border: '1px solid var(--color-border)',

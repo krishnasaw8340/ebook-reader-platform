@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { 
   Bookmark, 
   Coins, 
@@ -368,13 +368,13 @@ export const BookDetails: React.FC = () => {
                     </span>
                   )}
                   {series && (
-                    <button
-                      type="button"
+                    <Link
+                      to={`/series/${series.slug || series.id}`}
                       className={styles.seriesChipBtn}
-                      onClick={() => navigate(`/series/${series.slug || series.id}`)}
+                      style={{ textDecoration: 'none' }}
                     >
                       {series.title}
-                    </button>
+                    </Link>
                   )}
                 </div>
               )}
@@ -646,14 +646,15 @@ export const BookDetails: React.FC = () => {
           <section className={styles.relatedSection}>
             <div className={styles.relatedHeader}>
               <h2>More Stories to Fall For</h2>
-              <button className={styles.viewAllBtn} onClick={() => navigate('/browse')}>
+              <Link to="/browse" className={styles.viewAllBtn} style={{ textDecoration: 'none' }}>
                 See All
-              </button>
+              </Link>
             </div>
             <div className={styles.relatedGrid}>
               {relatedBooks.map((b) => (
                 <BookCard
                   key={b.id}
+                  to={`/book/${b.slug || b.id}`}
                   series={{
                     id: b.id,
                     title: b.title,
@@ -663,13 +664,6 @@ export const BookDetails: React.FC = () => {
                     cover_image: b.coverUrl || b.cover_image || '',
                     created_at: b.created_at || '',
                   }}
-                  onClick={() =>
-                    navigate(
-                      b.series_id || (b as any).seriesId
-                        ? `/series/book/${b.slug || b.id}`
-                        : `/book/${b.slug || b.id}`,
-                    )
-                  }
                 />
               ))}
             </div>

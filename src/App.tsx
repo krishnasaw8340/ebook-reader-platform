@@ -44,6 +44,13 @@ import { AdminUploads } from './admin/uploads/AdminUploads';
 import { AdminUsers } from './admin/users/AdminUsers';
 import { AdminPricing } from './admin/pricing/AdminPricing';
 
+const LegacyBookRedirect: React.FC = () => {
+  const { bookId } = useParams();
+  const { search } = useLocation();
+  if (!bookId) return <Navigate to="/browse" replace />;
+  return <Navigate to={`/book/${encodeURIComponent(bookId)}${search}`} replace />;
+};
+
 const PaymentResultRedirect: React.FC = () => {
   const { result } = useParams();
   const [searchParams] = useSearchParams();
@@ -110,7 +117,7 @@ const AppContent: React.FC = () => {
           <Route path="/latest-chapters" element={<LatestChapters />} />
           <Route path="/trending" element={<Trending />} />
           <Route path="/series" element={<SeriesList />} />
-          <Route path="/series/book/:bookId" element={<BookDetails />} />
+          <Route path="/series/book/:bookId" element={<LegacyBookRedirect />} />
           <Route path="/series/:slug" element={<SeriesDetails />} />
           <Route path="/library" element={<Library />} />
           <Route path="/about" element={<About />} />

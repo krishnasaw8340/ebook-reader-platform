@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Award,
@@ -108,7 +108,6 @@ const GridSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => (
 );
 
 export const FeaturedSeriesSection: React.FC = () => {
-  const navigate = useNavigate();
   const { data: items = [], isLoading: loading, isError: error } = useQuery({
     queryKey: queryKeys.home.featuredSeries,
     queryFn: () => homeService.getFeaturedSeries(),
@@ -124,9 +123,9 @@ export const FeaturedSeriesSection: React.FC = () => {
           <h2><Sparkles size={18} className={styles.sparkleIcon} /> Your Next Obsession</h2>
           <p className={styles.sectionSubtext}>Stories you won't want to put down. Discover your next favourite.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/series')}>
+        <Link to="/series" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           See All <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -138,10 +137,11 @@ export const FeaturedSeriesSection: React.FC = () => {
       ) : (
         <div className={styles.rankingGrid}>
           {items.map((item) => (
-            <article
+            <Link
               key={item.id}
+              to={`/series/${item.slug || item.id}`}
               className={styles.reviewCard}
-              onClick={() => navigate(`/series/${item.slug || item.id}`)}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -161,7 +161,7 @@ export const FeaturedSeriesSection: React.FC = () => {
                   <span>{item.status}</span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -170,7 +170,6 @@ export const FeaturedSeriesSection: React.FC = () => {
 };
 
 export const ContinueReadingSection: React.FC = () => {
-  const navigate = useNavigate();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const userId = useAuthStore((s) => s.user?.userId || s.user?.id || '');
   const enabled = isAuthenticated && Boolean(userId);
@@ -183,17 +182,10 @@ export const ContinueReadingSection: React.FC = () => {
 
   if (!enabled || (!loading && items.length === 0)) return null;
 
-  const handleResume = (item: ContinueReadingItem) => {
-    if (item.isLocked) {
-      navigate(
-        item.seriesId
-          ? `/series/book/${item.bookSlug || item.bookId}`
-          : `/book/${item.bookSlug || item.bookId}`,
-      );
-      return;
-    }
-    navigate(`/reader/${item.bookId}/${item.chapterId}`);
-  };
+  const getResumeHref = (item: ContinueReadingItem) =>
+    item.isLocked
+      ? `/book/${item.bookSlug || item.bookId}`
+      : `/reader/${item.bookId}/${item.chapterId}`;
 
   return (
     <section className={styles.section}>
@@ -202,9 +194,9 @@ export const ContinueReadingSection: React.FC = () => {
           <h2><BookOpen size={18} className={styles.sectionIcon} /> Pick Up Where You Left Off</h2>
           <p className={styles.sectionSubtext}>Your favourite characters are waiting. Continue your story.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/library')}>
+        <Link to="/library" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           My Library <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -212,11 +204,11 @@ export const ContinueReadingSection: React.FC = () => {
       ) : (
         <div className={`${styles.scrollShelf} no-scrollbar`}>
           {items.map((item) => (
-            <article
+            <Link
               key={item.id}
+              to={getResumeHref(item)}
               className={styles.reviewCard}
-              style={{ flex: '0 0 148px', width: 148 }}
-              onClick={() => handleResume(item)}
+              style={{ flex: '0 0 148px', width: 148, textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -242,7 +234,7 @@ export const ContinueReadingSection: React.FC = () => {
                   )}
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -251,7 +243,6 @@ export const ContinueReadingSection: React.FC = () => {
 };
 
 export const TrendingNowSection: React.FC = () => {
-  const navigate = useNavigate();
   const [period, setPeriod] = useState<HomePeriod>('week');
   const { data: items = [], isLoading: loading, isError: error } = useQuery({
     queryKey: queryKeys.home.trending(period, 10),
@@ -268,9 +259,9 @@ export const TrendingNowSection: React.FC = () => {
         </div>
         <div className={styles.sectionHeaderActions}>
           <PeriodFilter value={period} onChange={setPeriod} label="Trending time period" />
-          <button className={styles.viewAll} onClick={() => navigate('/trending')}>
+          <Link to="/trending" className={styles.viewAll} style={{ textDecoration: 'none' }}>
             See All <ChevronRight size={14} />
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -288,10 +279,11 @@ export const TrendingNowSection: React.FC = () => {
       ) : (
         <div className={styles.rankingGrid}>
           {items.slice(0, 5).map((item) => (
-            <article
+            <Link
               key={item.id}
+              to={`/series/${item.slug || item.id}`}
               className={styles.reviewCard}
-              onClick={() => navigate(`/series/${item.slug || item.id}`)}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -326,7 +318,7 @@ export const TrendingNowSection: React.FC = () => {
                   <span>{item.viewCount} {item.viewCount === 1 ? 'view' : 'views'}</span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -335,7 +327,6 @@ export const TrendingNowSection: React.FC = () => {
 };
 
 export const LatestUpdatesSection: React.FC = () => {
-  const navigate = useNavigate();
   const { books, chapters } = useUser();
   const { data: remoteItems, isLoading: loading, isError } = useQuery({
     queryKey: queryKeys.home.latestUpdates(4, 1),
@@ -374,14 +365,6 @@ export const LatestUpdatesSection: React.FC = () => {
 
   const error = isError && items.length === 0;
 
-  const handleOpen = (item: LatestUpdateItem) => {
-    navigate(
-      item.seriesId
-        ? `/series/book/${item.bookSlug || item.bookId}`
-        : `/book/${item.bookSlug || item.bookId}`,
-    );
-  };
-
   return (
     <section className={styles.section}>
       <div className={styles.sectionHeader}>
@@ -389,9 +372,9 @@ export const LatestUpdatesSection: React.FC = () => {
           <h2><Clock size={18} className={styles.clockIcon} /> Fresh Chapters. New Feelings.</h2>
           <p className={styles.sectionSubtext}>Your favourite stories just got another chapter. Don't miss a moment.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/latest-chapters')}>
+        <Link to="/latest-chapters" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           See All <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -412,10 +395,11 @@ export const LatestUpdatesSection: React.FC = () => {
       ) : (
         <div className={styles.latestUpdatesGrid}>
           {items.slice(0, 4).map((item) => (
-            <article
+            <Link
               key={item.chapterId}
+              to={`/book/${item.bookSlug || item.bookId}`}
               className={styles.updateRowCard}
-              onClick={() => handleOpen(item)}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.updateThumbWrap}>
                 <img
@@ -445,7 +429,7 @@ export const LatestUpdatesSection: React.FC = () => {
                 </div>
               </div>
               <ChevronRight size={15} className={styles.updateChevron} aria-hidden="true" />
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -454,7 +438,6 @@ export const LatestUpdatesSection: React.FC = () => {
 };
 
 export const MostReviewedSeriesSection: React.FC = () => {
-  const navigate = useNavigate();
   const [period, setPeriod] = useState<HomePeriod>('month');
   const { data: items = [], isLoading: loading, isError: error } = useQuery({
     queryKey: queryKeys.home.mostReviewed(period, 10),
@@ -473,9 +456,9 @@ export const MostReviewedSeriesSection: React.FC = () => {
         </div>
         <div className={styles.sectionHeaderActions}>
           <PeriodFilter value={period} onChange={setPeriod} label="Most reviewed period" />
-          <button className={styles.viewAll} onClick={() => navigate('/series')}>
+          <Link to="/series" className={styles.viewAll} style={{ textDecoration: 'none' }}>
             See All <ChevronRight size={14} />
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -493,10 +476,11 @@ export const MostReviewedSeriesSection: React.FC = () => {
       ) : (
         <div className={styles.rankingGrid}>
           {items.slice(0, 5).map((item) => (
-            <article
+            <Link
               key={item.id}
+              to={`/series/${item.slug || item.id}`}
               className={styles.reviewCard}
-              onClick={() => navigate(`/series/${item.slug || item.id}`)}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -518,7 +502,7 @@ export const MostReviewedSeriesSection: React.FC = () => {
                   <span>{item.reviewCount} {item.reviewCount === 1 ? 'review' : 'reviews'}</span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -527,7 +511,6 @@ export const MostReviewedSeriesSection: React.FC = () => {
 };
 
 export const TopRatedSection: React.FC = () => {
-  const navigate = useNavigate();
   const { data: items = [], isLoading: loading, isError: error } = useQuery({
     queryKey: queryKeys.home.topRated(10, 5),
     queryFn: () => homeService.getTopRated(10, 5),
@@ -543,9 +526,9 @@ export const TopRatedSection: React.FC = () => {
           <h2><Award size={18} className={styles.rankingFlameIcon} /> Love at First Rating</h2>
           <p className={styles.sectionSubtext}>Discover reader favourites and highly rated stories.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/series')}>
+        <Link to="/series" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           See All <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -562,16 +545,15 @@ export const TopRatedSection: React.FC = () => {
       ) : (
         <div className={styles.rankingGrid}>
           {items.slice(0, 5).map((item) => (
-            <article
+            <Link
               key={item.id}
-              className={styles.reviewCard}
-              onClick={() =>
-                navigate(
-                  item.contentType === 'SERIES'
-                    ? `/series/${item.slug || item.id}`
-                    : `/book/${item.slug || item.id}`,
-                )
+              to={
+                item.contentType === 'SERIES'
+                  ? `/series/${item.slug || item.id}`
+                  : `/book/${item.slug || item.id}`
               }
+              className={styles.reviewCard}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -593,7 +575,7 @@ export const TopRatedSection: React.FC = () => {
                   <span>{item.reviewCount} reviews</span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -602,7 +584,6 @@ export const TopRatedSection: React.FC = () => {
 };
 
 export const ComingSoonSection: React.FC = () => {
-  const navigate = useNavigate();
   const { data: items = [], isLoading: loading, isError: error } = useQuery({
     queryKey: queryKeys.home.comingSoon(10),
     queryFn: () => homeService.getComingSoon(10),
@@ -618,9 +599,9 @@ export const ComingSoonSection: React.FC = () => {
           <h2><Calendar size={18} className={styles.sparkleIcon} /> Something Worth Waiting For</h2>
           <p className={styles.sectionSubtext}>Get a first look at the stories coming your way.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/series')}>
+        <Link to="/series" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           See All <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -637,16 +618,15 @@ export const ComingSoonSection: React.FC = () => {
       ) : (
         <div className={styles.rankingGrid}>
           {items.slice(0, 5).map((item) => (
-            <article
+            <Link
               key={item.id}
-              className={styles.reviewCard}
-              onClick={() =>
-                navigate(
-                  item.contentType === 'SERIES'
-                    ? `/series/${item.slug || item.id}`
-                    : `/book/${item.slug || item.id}`,
-                )
+              to={
+                item.contentType === 'SERIES'
+                  ? `/series/${item.slug || item.id}`
+                  : `/book/${item.slug || item.id}`
               }
+              className={styles.reviewCard}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -685,7 +665,7 @@ export const ComingSoonSection: React.FC = () => {
                   </span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -701,7 +681,6 @@ const SeriesDiscoveryGridSection: React.FC<{
   queryKey: readonly unknown[];
   loader: () => Promise<Array<{ id: string; name: string; slug: string; coverUrl: string | null; status: string; genres?: string[]; bookmarkCount?: number }>>;
 }> = ({ title, subtext, emptyText: _emptyText, icon, queryKey, loader }) => {
-  const navigate = useNavigate();
   const { data: items = [], isLoading: loading, isError: error } = useQuery({
     queryKey,
     queryFn: loader,
@@ -717,9 +696,9 @@ const SeriesDiscoveryGridSection: React.FC<{
           <h2>{icon} {title}</h2>
           <p className={styles.sectionSubtext}>{subtext}</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/series')}>
+        <Link to="/series" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           See All <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -731,10 +710,11 @@ const SeriesDiscoveryGridSection: React.FC<{
       ) : (
         <div className={styles.rankingGrid}>
           {items.slice(0, 5).map((item) => (
-            <article
+            <Link
               key={item.id}
+              to={`/series/${item.slug || item.id}`}
               className={styles.reviewCard}
-              onClick={() => navigate(`/series/${item.slug || item.id}`)}
+              style={{ textDecoration: 'none', color: 'inherit' }}
             >
               <div className={styles.reviewCardCover}>
                 <img
@@ -758,7 +738,7 @@ const SeriesDiscoveryGridSection: React.FC<{
                   </span>
                 </div>
               </div>
-            </article>
+            </Link>
           ))}
         </div>
       )}
@@ -816,7 +796,6 @@ export const HiddenGemsSection: React.FC = () => (
 );
 
 export const GenreDiscoverySection: React.FC = () => {
-  const navigate = useNavigate();
   const { data, isLoading: loading } = useDiscoveryCategories();
   const genres = data?.genres ?? [];
 
@@ -827,7 +806,6 @@ export const GenreDiscoverySection: React.FC = () => {
       targetId: genre.id,
       queryText: genre.name,
     });
-    navigate(`/genres/${encodeURIComponent(genre.slug || genre.name.toLowerCase())}`);
   };
 
   if (!loading && genres.length === 0) {
@@ -841,9 +819,9 @@ export const GenreDiscoverySection: React.FC = () => {
           <h2><Sparkles size={18} className={styles.sparkleIcon} /> Find Your Kind of Love</h2>
           <p className={styles.sectionSubtext}>Every story has a different feeling. What are you in the mood for?</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+        <Link to="/browse" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           See All <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -855,16 +833,17 @@ export const GenreDiscoverySection: React.FC = () => {
       ) : (
         <div className={styles.discoveryChipsGrid}>
           {genres.map((genre) => (
-            <button
+            <Link
               key={genre.id}
-              type="button"
+              to={`/genres/${encodeURIComponent(genre.slug || genre.name.toLowerCase())}`}
               className={styles.discoveryChip}
               onClick={() => handleSelectGenre(genre)}
               title={genre.description || `Browse ${genre.name}`}
+              style={{ textDecoration: 'none' }}
             >
               <span>{genre.name}</span>
               <ChevronRight size={13} aria-hidden="true" />
-            </button>
+            </Link>
           ))}
         </div>
       )}
@@ -873,20 +852,17 @@ export const GenreDiscoverySection: React.FC = () => {
 };
 
 export const TropeMoodDiscoverySection: React.FC = () => {
-  const navigate = useNavigate();
   const { data, isLoading: loading } = useDiscoveryCategories();
   const tropes = data?.tropes ?? [];
   const moods = data?.moods ?? [];
 
   const handleSelectTag = (tag: DiscoveryCategoryItem) => {
-    const paramKey = tag.type === 'MOOD' ? 'moods' : 'tropes';
     void homeService.recordDiscoveryEvent({
       eventType: tag.type === 'MOOD' ? 'MOOD_SELECT' : 'TROPE_SELECT',
       targetType: tag.type,
       targetId: tag.id,
       queryText: tag.name,
     });
-    navigate(`/browse?${paramKey}=${encodeURIComponent(tag.slug || tag.name)}`);
   };
 
   if (!loading && tropes.length === 0 && moods.length === 0) {
@@ -900,9 +876,9 @@ export const TropeMoodDiscoverySection: React.FC = () => {
           <h2><Flame size={18} className={styles.rankingFlameIcon} /> Tropes &amp; Reading Moods</h2>
           <p className={styles.sectionSubtext}>Explore relationship dynamics, tension and the mood you&apos;re craving.</p>
         </div>
-        <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+        <Link to="/browse" className={styles.viewAll} style={{ textDecoration: 'none' }}>
           Explore Tags <ChevronRight size={14} />
-        </button>
+        </Link>
       </div>
 
       {loading ? (
@@ -918,15 +894,16 @@ export const TropeMoodDiscoverySection: React.FC = () => {
               <h3 className={styles.tropeMoodLabel}>STORY TROPES</h3>
               <div className={styles.discoveryChipsGrid}>
                 {tropes.map((tag) => (
-                  <button
+                  <Link
                     key={tag.id}
-                    type="button"
+                    to={`/browse?tropes=${encodeURIComponent(tag.slug || tag.name)}`}
                     className={styles.discoveryChip}
                     onClick={() => handleSelectTag(tag)}
                     title={tag.description || `Browse ${tag.name}`}
+                    style={{ textDecoration: 'none' }}
                   >
                     <span>{tag.name}</span>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -937,15 +914,16 @@ export const TropeMoodDiscoverySection: React.FC = () => {
               <h3 className={styles.tropeMoodLabel}>READING MOODS</h3>
               <div className={styles.discoveryChipsGrid}>
                 {moods.map((tag) => (
-                  <button
+                  <Link
                     key={tag.id}
-                    type="button"
+                    to={`/browse?moods=${encodeURIComponent(tag.slug || tag.name)}`}
                     className={`${styles.discoveryChip} ${styles.moodChip}`}
                     onClick={() => handleSelectTag(tag)}
                     title={tag.description || `Browse ${tag.name}`}
+                    style={{ textDecoration: 'none' }}
                   >
                     <span>{tag.name}</span>
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>

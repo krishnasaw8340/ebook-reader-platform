@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { BookOpen, Layers, Search, AlertTriangle, RefreshCw } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { Seo } from '../../components/common/Seo';
@@ -33,7 +33,6 @@ export const formatSeriesStatus = (status: SeriesStatus): string => {
 };
 
 export const SeriesList: React.FC = () => {
-  const navigate = useNavigate();
   const [seriesList, setSeriesList] = useState<BookSeries[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -168,10 +167,11 @@ export const SeriesList: React.FC = () => {
         ) : (
           <div className={styles.seriesGrid}>
             {filtered.map((s) => (
-              <article
+              <Link
                 key={s.id}
+                to={`/series/${s.slug || s.id}`}
                 className={styles.seriesCard}
-                onClick={() => navigate(`/series/${s.slug || s.id}`)}
+                style={{ textDecoration: 'none', color: 'inherit' }}
               >
                 <div className={styles.coverWrapper}>
                   <img
@@ -195,7 +195,7 @@ export const SeriesList: React.FC = () => {
                     <span>{s.chapterCount ?? 0} {(s.chapterCount ?? 0) === 1 ? 'Chapter' : 'Chapters'}</span>
                   </div>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         )}

@@ -400,7 +400,7 @@ export const AdminBooks: React.FC = () => {
                                                 <button
                                                     className={styles.btnIcon}
                                                     title="View Reader"
-                                                    onClick={() => navigate(`/series/book/${b.id}`)}
+                                                    onClick={() => navigate(`/book/${b.slug || b.id}`)}
                                                 >
                                                     <ExternalLink size={13} />
                                                 </button>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Bookmark, Clock, Flame } from 'lucide-react';
 import type { BookSeries } from '../../types';
 import { useUser } from '../../contexts/UserContext';
@@ -14,6 +14,8 @@ interface BookCardProps {
   showChapters?: boolean;
   badge?: string;
   format?: string;
+  /** Destination route for the card anchor link (defaults to /series/:slug). */
+  to?: string;
   onClick?: () => void;
 }
 
@@ -25,10 +27,12 @@ export const BookCard: React.FC<BookCardProps> = ({
   showChapters = false,
   badge,
   format = 'NA',
+  to,
   onClick,
 }) => {
   const navigate = useNavigate();
   const { books, chapters, userLibrary, toggleBookmark } = useUser();
+  const cardHref = to || `/series/${series.slug || series.id}`;
 
   const seriesBooks = books.filter(b => b.series_id === series.id || (b as any).seriesId === series.id);
   const isBookmarked = seriesBooks.some(b => 
@@ -63,10 +67,17 @@ export const BookCard: React.FC<BookCardProps> = ({
   const coverSrc = getSeriesCover(series, books);
 
   return (
-    <div 
+    <article
       className={`${styles.card} ${compact ? styles.compact : ''}`}
-      onClick={() => (onClick ? onClick() : navigate(`/series/${series.slug || series.id}`))}
     >
+      {/* Stretched crawlable anchor covering the card while keeping bookmark/chapter buttons as siblings */}
+      <Link
+        to={cardHref}
+        className={styles.cardOverlayLink}
+        aria-label={series.title}
+        onClick={onClick}
+      />
+
       {/* Cover Container */}
       <div className={styles.coverWrapper}>
         <img 
@@ -154,7 +165,7 @@ export const BookCard: React.FC<BookCardProps> = ({
 
         {/* MythToons Style Direct Clickable Chapters */}
         {showChapters && recentChapters.length > 0 && (
-          <div className={styles.chapterList}>
+          <div className={styles.chapterList} style={{ position: 'relative', zIndex: 3 }}>
             {recentChapters.map((ch) => (
               <button
                 key={ch.id}
@@ -174,6 +185,6 @@ export const BookCard: React.FC<BookCardProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </article>
   );
 };

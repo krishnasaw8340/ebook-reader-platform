@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Bell, BellOff, Bookmark, BookOpen, Clock, Coins, Layers, Lock, Play, Sparkles, Star } from 'lucide-react';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { Seo } from '../../components/common/Seo';
@@ -309,10 +309,11 @@ export const SeriesDetails: React.FC = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
               <div className={styles.booksGrid}>
                 {books.map((book) => (
-                  <article
+                  <Link
                     key={book.id}
+                    to={`/book/${book.slug || book.id}`}
                     className={styles.seriesCard}
-                    onClick={() => navigate(`/series/book/${book.id}`)}
+                    style={{ textDecoration: 'none', color: 'inherit' }}
                   >
                     <div className={styles.coverWrapper}>
                       <img
@@ -340,7 +341,7 @@ export const SeriesDetails: React.FC = () => {
                         <span>Open Book →</span>
                       </div>
                     </div>
-                  </article>
+                  </Link>
                 ))}
               </div>
 

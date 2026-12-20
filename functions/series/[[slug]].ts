@@ -21,6 +21,26 @@ export const onRequestGet = async (context: {
       : [];
   const slug = slugParts[0];
 
+  // Permanent 301 redirect: legacy /series/book/:slug -> canonical /book/:slug
+  if (slug === 'book' && slugParts.length === 2 && slugParts[1].trim()) {
+    const rawBookSlug = slugParts[1].trim();
+    let decodedSlug = rawBookSlug;
+    try {
+      decodedSlug = decodeURIComponent(rawBookSlug);
+    } catch {
+      decodedSlug = rawBookSlug;
+    }
+    const reqUrl = new URL(request.url);
+    const location = `${SITE_URL}/book/${encodeURIComponent(decodedSlug)}${reqUrl.search}`;
+    return new Response(null, {
+      status: 301,
+      headers: {
+        Location: location,
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  }
+
   const assetUrl = new URL('/index.html', request.url);
   const baseResponse = await env.ASSETS.fetch(assetUrl.toString());
 
@@ -49,8 +69,7 @@ export const onRequestGet = async (context: {
     });
   }
 
-  // /series/book/:bookId duplicates /book/:slug (handled by client canonical)
-  if (slug === 'book' || slugParts.length > 1) return baseResponse;
+  if (slugParts.length > 1) return baseResponse;
 
   const apiBase = (
     env.API_BASE_URL || 'https://api.eroticscans.org/api'

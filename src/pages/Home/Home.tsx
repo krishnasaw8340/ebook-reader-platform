@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
   BookOpen,
@@ -76,12 +76,6 @@ export const Home: React.FC = () => {
       targetId: book.id,
       queryText: book.title,
     });
-    const hasSeries = Boolean(book.series_id || (book as any).seriesId);
-    navigate(
-      hasSeries
-        ? `/series/book/${book.slug || book.id}`
-        : `/book/${book.slug || book.id}`,
-    );
   };
 
   return (
@@ -240,14 +234,15 @@ export const Home: React.FC = () => {
                 <section className={styles.section}>
                   <div className={styles.sectionHeader}>
                     <h2><BookOpen size={18} className={styles.sectionIcon} /> Popular Books</h2>
-                    <button className={styles.viewAll} onClick={() => navigate('/browse')}>
+                    <Link to="/browse" className={styles.viewAll} style={{ textDecoration: 'none' }}>
                       Browse Books <ChevronRight size={14} />
-                    </button>
+                    </Link>
                   </div>
                   <div className={styles.bookGrid}>
                     {popularStandaloneBooks.map((book) => (
                       <BookCard
                         key={book.id}
+                        to={`/book/${book.slug || book.id}`}
                         series={{
                           id: book.id,
                           title: book.title,
@@ -257,7 +252,6 @@ export const Home: React.FC = () => {
                           cover_image: book.coverUrl || book.cover_image || '',
                           created_at: book.created_at || '',
                         }}
-                        onClick={() => navigate(`/book/${book.slug || book.id}`)}
                       />
                     ))}
                   </div>
@@ -270,9 +264,9 @@ export const Home: React.FC = () => {
                   <div className={styles.sectionTitleBlock}>
                     <h2><Layers size={18} className={styles.sparkleIcon} /> Available Series</h2>
                   </div>
-                  <button className={styles.viewAll} onClick={() => navigate('/series')}>
+                  <Link to="/series" className={styles.viewAll} style={{ textDecoration: 'none' }}>
                     View All Series <ChevronRight size={14} />
-                  </button>
+                  </Link>
                 </div>
 
                 <div className={styles.rankingGrid}>

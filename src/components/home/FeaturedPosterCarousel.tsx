@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { Book } from '../../types';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from './FeaturedPosterCarousel.module.css';
@@ -28,7 +29,7 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
   autoStart = true,
 }) => {
   const trackRef = useRef<HTMLDivElement>(null);
-  const firstPrimaryRef = useRef<HTMLElement | null>(null);
+  const firstPrimaryRef = useRef<HTMLAnchorElement | null>(null);
   const firstDuplicateRef = useRef<HTMLElement | null>(null);
 
   const dragRef = useRef({
@@ -257,43 +258,53 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
       book.cover_image ||
       getFallbackCoverUrl(book.title, 'Book');
 
-    const refProp =
-      idx === 0 && copyIdx === 0
-        ? { ref: firstPrimaryRef }
-        : idx === 0 && copyIdx === 1
-          ? { ref: firstDuplicateRef }
-          : {};
+    const posterImg = (
+      <img
+        src={coverSrc}
+        alt={isDuplicate ? '' : book.title}
+        className={styles.posterImage}
+        loading={!isDuplicate && idx < 6 ? 'eager' : 'lazy'}
+        decoding="async"
+        draggable={false}
+        onError={(e) => {
+          e.currentTarget.onerror = null;
+          e.currentTarget.src = getFallbackCoverUrl(book.title, 'Book');
+        }}
+      />
+    );
+
+    if (isDuplicate) {
+      return (
+        <article
+          key={`dup-${copyIdx}-${book.id}`}
+          ref={idx === 0 && copyIdx === 1 ? firstDuplicateRef : undefined}
+          className={styles.posterCard}
+          aria-hidden="true"
+          onClick={() => handleCardActivate(book)}
+        >
+          {posterImg}
+        </article>
+      );
+    }
 
     return (
-      <article
-        key={isDuplicate ? `dup-${copyIdx}-${book.id}` : book.id}
-        {...refProp}
+      <Link
+        key={book.id}
+        ref={idx === 0 && copyIdx === 0 ? firstPrimaryRef : undefined}
+        to={`/book/${book.slug || book.id}`}
         className={styles.posterCard}
-        role={isDuplicate ? undefined : 'button'}
-        tabIndex={isDuplicate ? -1 : 0}
-        aria-label={isDuplicate ? undefined : `Open ${book.title}`}
-        aria-hidden={isDuplicate ? true : undefined}
-        onClick={() => handleCardActivate(book)}
-        onKeyDown={(e) => {
-          if (!isDuplicate && (e.key === 'Enter' || e.key === ' ')) {
+        aria-label={`Open ${book.title}`}
+        style={{ display: 'block', textDecoration: 'none' }}
+        onClick={(e) => {
+          if (dragRef.current.hasDragged) {
             e.preventDefault();
-            handleCardActivate(book);
+            return;
           }
+          onReadBook(book);
         }}
       >
-        <img
-          src={coverSrc}
-          alt={isDuplicate ? '' : book.title}
-          className={styles.posterImage}
-          loading={!isDuplicate && idx < 6 ? 'eager' : 'lazy'}
-          decoding="async"
-          draggable={false}
-          onError={(e) => {
-            e.currentTarget.onerror = null;
-            e.currentTarget.src = getFallbackCoverUrl(book.title, 'Book');
-          }}
-        />
-      </article>
+        {posterImg}
+      </Link>
     );
   };
 

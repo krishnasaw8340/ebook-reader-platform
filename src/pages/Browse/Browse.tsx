@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Search, Compass, SlidersHorizontal, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { catalogService, type DiscoveryCategoryItem } from '../../services/catalogService';
 import { bookService } from '../../services/bookService';
 import { homeService } from '../../services/homeService';
@@ -27,7 +27,6 @@ const parseParamList = (raw: string | null): string[] =>
     : [];
 
 export const Browse: React.FC = () => {
-  const navigate = useNavigate();
   const { slug: genreRouteSlug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -373,6 +372,7 @@ export const Browse: React.FC = () => {
               {books.map((book) => (
                 <BookCard
                   key={book.id}
+                  to={`/book/${book.slug || book.id}`}
                   series={{
                     id: book.id,
                     title: book.title,
@@ -382,7 +382,6 @@ export const Browse: React.FC = () => {
                     cover_image: book.coverUrl || book.cover_image || '',
                     created_at: book.created_at || '',
                   }}
-                  onClick={() => navigate(`/book/${book.slug || book.id}`)}
                 />
               ))}
             </div>

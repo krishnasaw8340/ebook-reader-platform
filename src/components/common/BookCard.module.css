@@ -15,6 +15,18 @@
   transform: translateY(-4px);
 }
 
+.cardOverlayLink {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 12px;
+}
+
+.cardOverlayLink:focus-visible {
+  outline: 2px solid var(--color-brand-primary, #E91E63);
+  outline-offset: 2px;
+}
+
 /* Cover Wrapper */
 .coverWrapper {
   position: relative;
