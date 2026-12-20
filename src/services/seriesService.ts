@@ -41,6 +41,7 @@ export const mapSeriesFromApi = (item: any): BookSeries => {
         slug: item.slug || generateSlug(name),
         description: item.description ?? null,
         cover_image: coverImage,
+        coverThumbnailUrl: item.coverThumbnailUrl || item.books?.[0]?.coverThumbnailUrl || null,
         status: (item.status as SeriesStatus) || 'DRAFT',
         bookCount: item.bookCount !== undefined ? Number(item.bookCount) : undefined,
         chapterCount: item.chapterCount !== undefined ? Number(item.chapterCount) : undefined,

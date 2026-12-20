@@ -1,27 +1,45 @@
 /**
- * Image processing utilities for manga chapter pages and covers.
+ * Centralized client-side image helpers for eroticScan uploads.
+ *
+ * Server-side Sharp optimization is authoritative: chapter pages upload their
+ * original PNG/JPEG/WebP bytes so the backend can preserve originals in the
+ * private R2 bucket and generate optimal delivery images safely.
  */
 
-export const convertToWebp = async (file: File): Promise<{ file: File; width: number; height: number }> => {
+export type SupportedImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
+
+export interface PreparedChapterPage {
+    file: File;
+    width: number;
+    height: number;
+    contentType: SupportedImageMime;
+}
+
+export const getImageContentType = (file: File): SupportedImageMime => {
+    const mime = file.type?.toLowerCase();
+    if (mime === 'image/png') return 'image/png';
+    if (mime === 'image/webp') return 'image/webp';
+    if (mime === 'image/jpeg' || mime === 'image/jpg') return 'image/jpeg';
+
+    const ext = file.name.split('.').pop()?.toLowerCase();
+    if (ext === 'png') return 'image/png';
+    if (ext === 'webp') return 'image/webp';
+    return 'image/jpeg';
+};
+
+/**
+ * Reads real image dimensions for UI preview/progress without discarding or
+ * re-encoding the original chapter page bytes before backend optimization.
+ */
+export const prepareChapterPageForUpload = async (file: File): Promise<PreparedChapterPage> => {
+    const contentType = getImageContentType(file);
     const bitmap = await createImageBitmap(file);
     try {
-        const extension = file.name.split('.').pop()?.toLowerCase();
-        if (extension === 'webp' || extension === 'png') return { file, width: bitmap.width, height: bitmap.height };
-
-        const canvas = document.createElement('canvas');
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error(`Could not convert "${file.name}" to WebP.`);
-        context.drawImage(bitmap, 0, 0);
-
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
-        if (!blob) throw new Error(`Could not convert "${file.name}" to WebP.`);
-        const webpName = file.name.replace(/\.[^.]+$/, '.webp');
         return {
-            file: new File([blob], webpName, { type: 'image/webp', lastModified: file.lastModified }),
+            file,
             width: bitmap.width,
             height: bitmap.height,
+            contentType,
         };
     } finally {
         bitmap.close();

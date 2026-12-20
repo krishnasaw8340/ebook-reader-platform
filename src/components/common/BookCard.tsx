@@ -64,7 +64,7 @@ export const BookCard: React.FC<BookCardProps> = ({
     : series.status === 'COMPLETED' ? 'var(--color-status-info)' 
     : 'var(--color-text-muted)';
 
-  const coverSrc = getSeriesCover(series, books);
+  const coverSrc = series.coverThumbnailUrl || getSeriesCover(series, books);
 
   return (
     <article

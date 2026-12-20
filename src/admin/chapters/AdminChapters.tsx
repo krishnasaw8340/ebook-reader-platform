@@ -41,6 +41,7 @@ import {
     LoadingState,
     EmptyState
 } from '../components/AdminUI';
+import { prepareChapterPageForUpload } from '../../utils/imageUtils';
 import styles from '../components/AdminUI.module.css';
 
 type PageUploadItem = {
@@ -48,32 +49,6 @@ type PageUploadItem = {
     previewUrl: string;
     progress: number;
     status: 'ready' | 'uploading' | 'uploaded';
-};
-
-const convertToWebp = async (file: File): Promise<{ file: File; width: number; height: number }> => {
-    const bitmap = await createImageBitmap(file);
-    try {
-        const extension = file.name.split('.').pop()?.toLowerCase();
-        if (extension === 'webp' || extension === 'png') return { file, width: bitmap.width, height: bitmap.height };
-
-        const canvas = document.createElement('canvas');
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error(`Could not convert "${file.name}" to WebP.`);
-        context.drawImage(bitmap, 0, 0);
-
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
-        if (!blob) throw new Error(`Could not convert "${file.name}" to WebP.`);
-        const webpName = file.name.replace(/\.[^.]+$/, '.webp');
-        return {
-            file: new File([blob], webpName, { type: 'image/webp', lastModified: file.lastModified }),
-            width: bitmap.width,
-            height: bitmap.height,
-        };
-    } finally {
-        bitmap.close();
-    }
 };
 
 export const AdminChapters: React.FC = () => {
@@ -401,15 +376,15 @@ export const AdminChapters: React.FC = () => {
 
         try {
             setUploadStep('converting');
-            const converted = await Promise.all(selectedPages.map(({ file }) => convertToWebp(file)));
+            const converted = await Promise.all(selectedPages.map(({ file }) => prepareChapterPageForUpload(file)));
             if (converted.some(({ file }) => file.size > MAX_IMAGE_SIZE_BYTES)) {
-                throw new Error(`Converted WebP pages must each be no larger than ${MAX_IMAGE_SIZE_MB} MB.`);
+                throw new Error(`Chapter pages must each be no larger than ${MAX_IMAGE_SIZE_MB} MB.`);
             }
 
             setUploadStep('requesting_url');
             const uploadContract = await chapterService.getPageUploadUrls(
                 uploadTargetChapter.id,
-                converted.map(({ file }) => ({ fileName: file.name, fileSize: file.size }))
+                converted.map(({ file, contentType }) => ({ fileName: file.name, fileSize: file.size, contentType }))
             );
             if (uploadContract.pages.length !== converted.length) {
                 throw new Error('The server returned an incomplete page upload batch.');

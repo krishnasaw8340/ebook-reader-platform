@@ -57,6 +57,7 @@ export interface BookSeries {
   slug?: string; // Unique URL-friendly slug
   description: string | null; // Synopsis
   cover_image: string | null; // Cover image URL
+  coverThumbnailUrl?: string | null; // Optimized 240x360 WebP thumbnail URL for catalog cards
   status: SeriesStatus; // Series publication status
   bookCount?: number;
   chapterCount?: number;

@@ -33,7 +33,7 @@ import {
 } from '../../services/admin/adminServices';
 import { chapterService } from '../../services/chapterService';
 import { storeChapterPdf } from '../../utils/pdfStorage';
-import { convertToWebp, isImageFile, isPdfFile } from '../../utils/imageUtils';
+import { prepareChapterPageForUpload, isImageFile, isPdfFile } from '../../utils/imageUtils';
 import type { BookSeries, PricingModel } from '../../types';
 import { catalogService, type CatalogLanguage, type CatalogCategory, type CatalogGenre } from '../../services/catalogService';
 import {
@@ -604,15 +604,15 @@ export const BookWizard: React.FC = () => {
 
                 // If chapter has image pages: Convert to WebP & upload to S3 pages pipeline
                 if (imageItems.length > 0) {
-                    setSubmitStatusText(`Optimizing ${imageItems.length} pages (WebP) for Chapter ${ch.chapterNo}...`);
+                    setSubmitStatusText(`Preparing ${imageItems.length} pages for Chapter ${ch.chapterNo}...`);
                     const converted = await Promise.all(
-                        imageItems.map(item => convertToWebp(item.file!))
+                        imageItems.map(item => prepareChapterPageForUpload(item.file!))
                     );
 
                     setSubmitStatusText(`Requesting cloud storage URLs for Chapter ${ch.chapterNo}...`);
                     const uploadContract = await chapterService.getPageUploadUrls(
                         createdChapter.id,
-                        converted.map(({ file }) => ({ fileName: file.name, fileSize: file.size }))
+                        converted.map(({ file, contentType }) => ({ fileName: file.name, fileSize: file.size, contentType }))
                     );
 
                     for (let pIdx = 0; pIdx < converted.length; pIdx++) {

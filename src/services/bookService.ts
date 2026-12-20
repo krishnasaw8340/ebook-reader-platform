@@ -32,7 +32,7 @@ export const mapBookFromApi = (item: any): Book => {
 
     const coverImage = item.coverUrl || null;
     const bannerImage = item.banner_image || item.bannerImage || coverImage;
-    const thumbnailImage = item.thumbnail_image || item.thumbnailImage || coverImage;
+    const thumbnailImage = item.coverThumbnailUrl || item.thumbnail_image || item.thumbnailImage || coverImage;
 
     return {
         id: item.id,

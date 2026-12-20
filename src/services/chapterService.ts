@@ -297,15 +297,25 @@ export const chapterService = {
 
     getPageUploadUrls: async (
         chapterId: string,
-        pages: Array<{ fileName: string; fileSize: number }>
+        pages: Array<{ fileName: string; fileSize: number; contentType?: string }>
     ): Promise<{ chapterId: string; pages: Array<{ pageNumber: number; storageKey: string; uploadUrl: string; contentType?: string; expiresIn: number }> }> => {
         const res = await api.post(
             `/chapters/${encodeURIComponent(chapterId)}/pages/upload-urls`,
             {
-                pages: pages.map((page) => ({
-                    ...page,
-                    contentType: /\.png$/i.test(page.fileName) ? 'image/png' : 'image/webp',
-                })),
+                pages: pages.map((page) => {
+                    const contentType =
+                        page.contentType ||
+                        (/\.png$/i.test(page.fileName)
+                            ? 'image/png'
+                            : /\.jpe?g$/i.test(page.fileName)
+                                ? 'image/jpeg'
+                                : 'image/webp');
+                    return {
+                        fileName: page.fileName,
+                        fileSize: page.fileSize,
+                        contentType,
+                    };
+                }),
             }
         );
         return res.data;
@@ -345,7 +355,12 @@ export const chapterService = {
             // Must match the exact Content-Type signed by the backend.
             xhr.setRequestHeader(
                 'Content-Type',
-                signedContentType || (/\.png$/i.test(file.name) ? 'image/png' : 'image/webp')
+                signedContentType ||
+                    (/\.png$/i.test(file.name)
+                        ? 'image/png'
+                        : /\.jpe?g$/i.test(file.name)
+                            ? 'image/jpeg'
+                            : 'image/webp')
             );
             xhr.upload.onprogress = (event) => {
                 if (event.lengthComputable && event.total > 0) {
