@@ -408,7 +408,8 @@ export interface AdminUpdateUserPayload {
 }
 
 export interface AdminChangeRolePayload {
-    role: AdminUserRoleType;
+    roles?: AdminUserRoleType[];
+    role?: AdminUserRoleType;
     reason?: string;
 }
 

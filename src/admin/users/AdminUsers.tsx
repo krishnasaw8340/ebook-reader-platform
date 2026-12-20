@@ -142,7 +142,7 @@ export const AdminUsers: React.FC = () => {
     const [editError, setEditError] = useState<string | null>(null);
 
     const [roleTargetUser, setRoleTargetUser] = useState<AdminUserRow | null>(null);
-    const [selectedRole, setSelectedRole] = useState<AdminUserRoleType>('USER');
+    const [selectedRoles, setSelectedRoles] = useState<AdminUserRoleType[]>(['USER']);
     const [roleReason, setRoleReason] = useState('');
     const [roleConfirmStep, setRoleConfirmStep] = useState(false);
     const [roleError, setRoleError] = useState<string | null>(null);
@@ -218,19 +218,19 @@ export const AdminUsers: React.FC = () => {
     });
 
     const changeRoleMutation = useMutation({
-        mutationFn: ({ id, role, reason }: { id: string; role: AdminUserRoleType; reason?: string }) =>
-            adminUserService.changeRole(id, { role, reason }),
+        mutationFn: ({ id, roles, reason }: { id: string; roles: AdminUserRoleType[]; reason?: string }) =>
+            adminUserService.changeRole(id, { roles, reason }),
         onSuccess: (updated) => {
             setRoleTargetUser(null);
             setRoleConfirmStep(false);
             setRoleReason('');
             setRoleError(null);
             setErrorMessage(null);
-            setSuccessMessage(`Changed role for ${updated.email} to ${updated.roles.join(', ')}.`);
+            setSuccessMessage(`Updated roles for ${updated.email} to ${updated.roles.join(', ')}.`);
             invalidateUserQueries();
         },
         onError: (err) => {
-            setRoleError(extractErrorMessage(err, 'Failed to update user role.'));
+            setRoleError(extractErrorMessage(err, 'Failed to update user roles.'));
         },
     });
 
@@ -260,11 +260,26 @@ export const AdminUsers: React.FC = () => {
 
     const openRoleModal = (user: AdminUserRow) => {
         setRoleTargetUser(user);
-        setSelectedRole(user.roles[0] || 'USER');
+        setSelectedRoles(user.roles.length > 0 ? [...user.roles] : ['USER']);
         setRoleReason('');
         setRoleConfirmStep(false);
         setRoleError(null);
     };
+
+    const toggleSelectedRole = (roleName: AdminUserRoleType) => {
+        setSelectedRoles((prev) =>
+            prev.includes(roleName)
+                ? prev.filter((r) => r !== roleName)
+                : [...prev, roleName]
+        );
+    };
+
+    const areRolesUnchanged = (() => {
+        if (!roleTargetUser) return true;
+        const current = new Set(roleTargetUser.roles.length > 0 ? roleTargetUser.roles : ['USER']);
+        const next = new Set(selectedRoles);
+        return current.size === next.size && selectedRoles.every((r) => current.has(r));
+    })();
 
     const openStatusModal = (user: AdminUserRow) => {
         setStatusTargetUser(user);
@@ -296,14 +311,19 @@ export const AdminUsers: React.FC = () => {
 
     const handleRoleConfirm = () => {
         if (!roleTargetUser) return;
+        if (selectedRoles.length === 0) {
+            setRoleError('Select at least one role.');
+            return;
+        }
         if (!roleConfirmStep) {
+            setRoleError(null);
             setRoleConfirmStep(true);
             return;
         }
         setRoleError(null);
         changeRoleMutation.mutate({
             id: roleTargetUser.id,
-            role: selectedRole,
+            roles: selectedRoles,
             reason: roleReason.trim() || undefined,
         });
     };
@@ -336,6 +356,12 @@ export const AdminUsers: React.FC = () => {
     const canManageUserPrivilege = (user: AdminUserRow) => {
         if (user.id === actorUserId) return false;
         if (!actorIsSuperAdmin && isPrivilegedUser(user.roles)) return false;
+        return true;
+    };
+
+    const canChangeUserRoles = (user: AdminUserRow) => {
+        if (user.id === actorUserId) return false;
+        if (!actorIsSuperAdmin && user.roles.includes('SUPER_ADMIN')) return false;
         return true;
     };
 
@@ -532,6 +558,7 @@ export const AdminUsers: React.FC = () => {
                                     {users.map((u) => {
                                         const isSelf = u.id === actorUserId;
                                         const privilegedAllowed = canManageUserPrivilege(u);
+                                        const roleChangeAllowed = canChangeUserRoles(u);
                                         const editAllowed = canEditUser(u);
 
                                         return (
@@ -628,11 +655,11 @@ export const AdminUsers: React.FC = () => {
                                                             title={
                                                                 isSelf
                                                                     ? 'You cannot change your own role'
-                                                                    : !privilegedAllowed
-                                                                    ? 'Only SUPER_ADMIN can manage privileged roles'
+                                                                    : !roleChangeAllowed
+                                                                    ? 'Only SUPER_ADMIN can manage SUPER_ADMIN roles'
                                                                     : 'Change Role'
                                                             }
-                                                            disabled={!privilegedAllowed}
+                                                            disabled={!roleChangeAllowed}
                                                             onClick={() => openRoleModal(u)}
                                                         >
                                                             <ShieldAlert size={14} />
@@ -1124,7 +1151,8 @@ export const AdminUsers: React.FC = () => {
                             onClick={handleRoleConfirm}
                             disabled={
                                 changeRoleMutation.isPending ||
-                                (roleTargetUser?.roles[0] === selectedRole && !roleConfirmStep)
+                                selectedRoles.length === 0 ||
+                                (areRolesUnchanged && !roleConfirmStep)
                             }
                         >
                             {changeRoleMutation.isPending
@@ -1142,7 +1170,7 @@ export const AdminUsers: React.FC = () => {
 
                         <div style={{ fontSize: '13px', color: 'var(--color-text-secondary)' }}>
                             Target Account: <strong style={{ color: 'var(--color-text-primary)' }}>{roleTargetUser.email}</strong>
-                            {' · '}Current Role:{' '}
+                            {' · '}Current Roles:{' '}
                             <strong style={{ color: 'var(--color-text-primary)' }}>
                                 {roleTargetUser.roles.join(', ') || 'USER'}
                             </strong>
@@ -1151,26 +1179,56 @@ export const AdminUsers: React.FC = () => {
                         {!roleConfirmStep ? (
                             <>
                                 <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                                    <label className={styles.formLabel} htmlFor="role-select">New Role</label>
-                                    <select
-                                        id="role-select"
-                                        className={styles.formSelect}
-                                        value={selectedRole}
-                                        onChange={(e) => setSelectedRole(e.target.value as AdminUserRoleType)}
-                                    >
+                                    <label className={styles.formLabel}>Assigned Roles (select one or more)</label>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                                         {availableRoles.map((r) => {
                                             const restricted =
-                                                !actorIsSuperAdmin && PRIVILEGED_ROLES.includes(r.name);
+                                                !actorIsSuperAdmin && r.name === 'SUPER_ADMIN';
+                                            const checked = selectedRoles.includes(r.name);
                                             return (
-                                                <option key={r.id} value={r.name} disabled={restricted}>
-                                                    {r.name}{restricted ? ' (SUPER_ADMIN only)' : ''}
-                                                </option>
+                                                <label
+                                                    key={r.id}
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'flex-start',
+                                                        gap: '10px',
+                                                        padding: '10px 12px',
+                                                        borderRadius: '8px',
+                                                        border: checked
+                                                            ? '1px solid var(--color-primary, #E91E63)'
+                                                            : '1px solid var(--color-border-subtle)',
+                                                        background: checked
+                                                            ? 'rgba(233, 30, 99, 0.08)'
+                                                            : 'var(--surface-elevated, rgba(255,255,255,0.02))',
+                                                        cursor: restricted ? 'not-allowed' : 'pointer',
+                                                        opacity: restricted ? 0.55 : 1,
+                                                    }}
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={checked}
+                                                        disabled={restricted}
+                                                        onChange={() => toggleSelectedRole(r.name)}
+                                                        style={{ marginTop: '3px', accentColor: 'var(--color-primary, #E91E63)' }}
+                                                    />
+                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                                        <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary)' }}>
+                                                            {r.name}
+                                                            {restricted ? ' (SUPER_ADMIN only)' : ''}
+                                                        </span>
+                                                        {r.description && (
+                                                            <span style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>
+                                                                {r.description}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </label>
                                             );
                                         })}
-                                    </select>
+                                    </div>
                                     {!actorIsSuperAdmin && (
                                         <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px' }}>
-                                            As an ADMIN, you can only manage ordinary USER accounts. Only SUPER_ADMIN can grant or revoke ADMIN or SUPER_ADMIN roles.
+                                            As an ADMIN, you can assign USER and ADMIN roles. Only SUPER_ADMIN can grant or revoke SUPER_ADMIN.
                                         </div>
                                     )}
                                 </div>
@@ -1200,10 +1258,10 @@ export const AdminUsers: React.FC = () => {
                                     lineHeight: 1.5,
                                 }}
                             >
-                                Are you sure you want to change{' '}
+                                Are you sure you want to update{' '}
                                 <strong>{roleTargetUser.email}</strong> from{' '}
                                 <strong>{roleTargetUser.roles.join(', ') || 'USER'}</strong> to{' '}
-                                <strong>{selectedRole}</strong>? This action will be permanently recorded in the audit log.
+                                <strong>{selectedRoles.join(', ')}</strong>? This action will be permanently recorded in the audit log.
                             </div>
                         )}
                     </div>
