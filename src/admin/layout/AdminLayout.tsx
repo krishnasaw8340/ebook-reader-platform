@@ -15,7 +15,8 @@ import {
     X,
     Shield,
     UploadCloud,
-    Settings
+    Settings,
+    Database
 } from 'lucide-react';
 import { useAuthStore } from '../../store/auth.store';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
@@ -42,7 +43,8 @@ export const AdminLayout: React.FC = () => {
     ];
 
     const platformNavItems = [
-        { path: '/admin/users', label: 'Users & Roles', icon: <Users size={18} /> },
+        { path: '/admin/users', label: 'User Management', icon: <Users size={18} /> },
+        { path: '/admin/database-backup', label: 'Database Backup', icon: <Database size={18} /> },
         { path: '/admin/pricing', label: 'Pricing / Coins', icon: <Coins size={18} /> },
         { path: '/admin/settings', label: 'Settings', icon: <Settings size={18} /> },
     ];

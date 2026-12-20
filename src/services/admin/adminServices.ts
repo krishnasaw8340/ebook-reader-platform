@@ -275,30 +275,197 @@ export const adminUploadService = {
 // ==========================================
 // 8. USER MANAGEMENT SERVICE
 // ==========================================
-export interface AdminUserListItem extends User {
-    roles: string[];
+export type AdminUserRoleType = 'SUPER_ADMIN' | 'ADMIN' | 'USER';
+export type AdminUserStatus = 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
+export type AdminUserSortBy = 'createdAt' | 'lastActiveAt' | 'lastLoginAt' | 'fullName';
+
+export interface AdminUserRow {
+    id: string;
+    email: string;
+    username: string | null;
+    fullName: string;
+    avatarUrl: string | null;
+    isEmailVerified: boolean;
+    status: AdminUserStatus;
+    roles: AdminUserRoleType[];
+    createdAt: string;
+    updatedAt: string;
+    lastLoginAt: string | null;
+    lastActiveAt: string | null;
+    suspendedAt: string | null;
+    suspendedReason: string | null;
+    suspendedBy: string | null;
+}
+
+export interface AdminUserStats {
+    totalUsers: number;
+    activeUsers: number;
+    suspendedUsers: number;
+    inactiveUsers: number;
+    administrators: number;
+    newUsersLast30Days: number;
+}
+
+export interface AdminRoleOption {
+    id: string;
+    name: AdminUserRoleType;
+    description: string | null;
+}
+
+export interface AdminUsersListParams {
+    search?: string;
+    status?: AdminUserStatus | '';
+    role?: AdminUserRoleType | '';
+    sortBy?: AdminUserSortBy;
+    sortOrder?: 'ASC' | 'DESC';
+    page?: number;
+    limit?: number;
+}
+
+export interface AdminUsersListResponse {
+    data: AdminUserRow[];
+    meta: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+        hasNextPage: boolean;
+        hasPrevPage: boolean;
+    };
+}
+
+export interface AdminAuditLogItem {
+    id: string;
+    action: string;
+    previousValue: Record<string, unknown> | null;
+    newValue: Record<string, unknown> | null;
+    reason: string | null;
+    actor: {
+        id: string;
+        email: string;
+        fullName: string;
+    } | null;
+    createdAt: string;
+}
+
+export interface AdminUserDetailsResponse {
+    user: AdminUserRow;
+    wallet: {
+        balance: number;
+        transactionCount: number;
+        totalCredits: number;
+        totalDebits: number;
+    };
+    purchasedBooks: Array<{
+        id: string;
+        bookId: string;
+        title: string;
+        slug: string;
+        coinsPaid: number;
+        purchasedAt: string;
+    }>;
+    readingProgress: Array<{
+        id: string;
+        bookId: string;
+        bookTitle: string;
+        bookSlug: string;
+        chapterId: string | null;
+        progressPercent: number;
+        lastPdfPage: number | null;
+        updatedAt: string;
+    }>;
+    recentAuditLogs: AdminAuditLogItem[];
+}
+
+export interface AdminUserActivityResponse {
+    auditLogs: AdminAuditLogItem[];
+    coinTransactions: Array<{
+        id: string;
+        type: string;
+        amount: number;
+        balanceAfter: number;
+        createdAt: string;
+    }>;
+    bookPurchases: Array<{
+        id: string;
+        bookId: string;
+        bookTitle: string;
+        coinsPaid: number;
+        purchasedAt: string;
+    }>;
+    readingProgress: Array<{
+        id: string;
+        bookId: string;
+        chapterId: string | null;
+        progressPercent: number;
+        updatedAt: string;
+    }>;
+}
+
+export interface AdminUpdateUserPayload {
+    fullName?: string;
+    username?: string;
+}
+
+export interface AdminChangeRolePayload {
+    role: AdminUserRoleType;
+    reason?: string;
+}
+
+export interface AdminUpdateStatusPayload {
+    status: AdminUserStatus;
+    reason?: string;
 }
 
 export const adminUserService = {
-    getAll: async (params?: { search?: string; status?: string; role?: string }): Promise<AdminUserListItem[]> => {
-        try {
-            const res = await api.get<AdminUserListItem[]>('/admin/users', { params });
-            return res.data;
-        } catch {
-            // Return empty list when API is unreachable — no mock users
-            return [];
-        }
+    getStats: async (): Promise<AdminUserStats> => {
+        const res = await api.get<AdminUserStats>('/admin/users/stats');
+        return res.data;
     },
 
-    updateStatus: async (userId: string, status: 'ACTIVE' | 'SUSPENDED'): Promise<void> => {
-        try {
-            await api.patch(`/admin/users/${userId}/status`, { status });
-        } catch {
-            const users = getFromLS<User[]>(LS_USERS, []);
-            const updated = users.map(u => u.id === userId ? { ...u, status } : u);
-            saveToLS(LS_USERS, updated);
-        }
-    }
+    getRoles: async (): Promise<AdminRoleOption[]> => {
+        const res = await api.get<AdminRoleOption[]>('/admin/users/roles');
+        return res.data;
+    },
+
+    getAll: async (params?: AdminUsersListParams): Promise<AdminUsersListResponse> => {
+        const cleanedParams: Record<string, string | number> = {};
+        if (params?.search?.trim()) cleanedParams.search = params.search.trim();
+        if (params?.status) cleanedParams.status = params.status;
+        if (params?.role) cleanedParams.role = params.role;
+        if (params?.sortBy) cleanedParams.sortBy = params.sortBy;
+        if (params?.sortOrder) cleanedParams.sortOrder = params.sortOrder;
+        if (params?.page) cleanedParams.page = params.page;
+        if (params?.limit) cleanedParams.limit = params.limit;
+
+        const res = await api.get<AdminUsersListResponse>('/admin/users', { params: cleanedParams });
+        return res.data;
+    },
+
+    getById: async (userId: string): Promise<AdminUserDetailsResponse> => {
+        const res = await api.get<AdminUserDetailsResponse>(`/admin/users/${userId}`);
+        return res.data;
+    },
+
+    getActivity: async (userId: string): Promise<AdminUserActivityResponse> => {
+        const res = await api.get<AdminUserActivityResponse>(`/admin/users/${userId}/activity`);
+        return res.data;
+    },
+
+    updateProfile: async (userId: string, payload: AdminUpdateUserPayload): Promise<AdminUserRow> => {
+        const res = await api.patch<AdminUserRow>(`/admin/users/${userId}`, payload);
+        return res.data;
+    },
+
+    changeRole: async (userId: string, payload: AdminChangeRolePayload): Promise<AdminUserRow> => {
+        const res = await api.patch<AdminUserRow>(`/admin/users/${userId}/role`, payload);
+        return res.data;
+    },
+
+    updateStatus: async (userId: string, payload: AdminUpdateStatusPayload): Promise<AdminUserRow> => {
+        const res = await api.patch<AdminUserRow>(`/admin/users/${userId}/status`, payload);
+        return res.data;
+    },
 };
 
 // ==========================================
@@ -333,4 +500,101 @@ export const adminPricingService = {
             return target;
         }
     }
+};
+
+// ==========================================
+// 10. DATABASE BACKUP SERVICE
+// ==========================================
+export type DatabaseBackupStatus = 'IN_PROGRESS' | 'COMPLETED' | 'FAILED';
+
+export interface DatabaseBackupRecord {
+    id: string;
+    filename: string;
+    fileSizeBytes: number | null;
+    status: DatabaseBackupStatus;
+    format: string;
+    databaseName: string;
+    databaseVersion: string | null;
+    createdBy: {
+        id: string;
+        email: string;
+        fullName: string;
+    } | null;
+    createdAt: string;
+    completedAt: string | null;
+    durationMs: number | null;
+    checksumSha256: string | null;
+    errorMessage: string | null;
+    storageProvider: 'LOCAL' | 'OFFSITE_PRIVATE';
+    offsiteBackedUp: boolean;
+    offsiteEncrypted: boolean;
+    isAvailable: boolean;
+}
+
+export interface DatabaseBackupStatusResponse {
+    databaseName: string;
+    databaseType: string;
+    databaseVersion: string | null;
+    pgDumpAvailable: boolean;
+    isRunning: boolean;
+    activeBackup: {
+        id: string;
+        filename: string;
+        startedAt: string;
+    } | null;
+    lastSuccessfulBackup: DatabaseBackupRecord | null;
+    lastBackupStatus: DatabaseBackupStatus | null;
+    totalSuccessfulBackups: number;
+    retentionHours: number;
+    offsiteConfigured: boolean;
+}
+
+function parseFilenameFromHeader(headerValue: string | undefined, fallback: string): string {
+    if (!headerValue) return fallback;
+    const match = headerValue.match(/filename="?([^";]+)"?/i);
+    return match?.[1]?.trim() || fallback;
+}
+
+export const adminDatabaseBackupService = {
+    getStatus: async (): Promise<DatabaseBackupStatusResponse> => {
+        const res = await api.get<DatabaseBackupStatusResponse>('/admin/database/backups/status');
+        return res.data;
+    },
+
+    list: async (): Promise<DatabaseBackupRecord[]> => {
+        const res = await api.get<DatabaseBackupRecord[]>('/admin/database/backups');
+        return res.data;
+    },
+
+    create: async (): Promise<DatabaseBackupRecord> => {
+        const res = await api.post<DatabaseBackupRecord>('/admin/database/backups', {}, {
+            timeout: 10 * 60 * 1000,
+        });
+        return res.data;
+    },
+
+    download: async (backupId: string, fallbackFilename: string): Promise<string> => {
+        const res = await api.get<Blob>(`/admin/database/backups/${backupId}/download`, {
+            responseType: 'blob',
+            timeout: 10 * 60 * 1000,
+        });
+
+        const headerFilename = res.headers['x-backup-filename'] as string | undefined;
+        const contentDisposition = res.headers['content-disposition'] as string | undefined;
+        const filename = headerFilename || parseFilenameFromHeader(contentDisposition, fallbackFilename);
+
+        const blobUrl = window.URL.createObjectURL(res.data);
+        try {
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } finally {
+            window.setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
+        }
+
+        return filename;
+    },
 };

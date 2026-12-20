@@ -42,6 +42,7 @@ import { AdminVolumes } from './admin/volumes/AdminVolumes';
 import { AdminChapters } from './admin/chapters/AdminChapters';
 import { AdminUploads } from './admin/uploads/AdminUploads';
 import { AdminUsers } from './admin/users/AdminUsers';
+import { AdminDatabaseBackup } from './admin/backups/AdminDatabaseBackup';
 import { AdminPricing } from './admin/pricing/AdminPricing';
 
 const LegacyBookRedirect: React.FC = () => {
@@ -156,6 +157,7 @@ const AppContent: React.FC = () => {
             <Route path="pages" element={<Navigate to="/admin/chapters" replace />} />
             <Route path="uploads" element={<AdminUploads />} />
             <Route path="users" element={<AdminUsers />} />
+            <Route path="database-backup" element={<AdminDatabaseBackup />} />
             <Route path="pricing" element={<AdminPricing />} />
             <Route path="settings" element={<AdminDashboard />} />
           </Route>
