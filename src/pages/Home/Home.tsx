@@ -16,6 +16,8 @@ import { BRAND } from '../../config/brand';
 import { buildOrganizationJsonLd, buildWebSiteJsonLd } from '../../lib/seo';
 import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBackground';
 import { FeaturedPosterCarousel } from '../../components/home/FeaturedPosterCarousel';
+import { DiscordCommunityBanner } from '../../components/home/DiscordCommunityBanner';
+import { DiscordIcon } from '../../components/common/DiscordIcon';
 import {
   DeferredSection,
   FeaturedSeriesSection,
@@ -94,15 +96,12 @@ export const Home: React.FC = () => {
         {!searchFilteredSeries && (
           <div className="main-container" style={{ position: 'relative', zIndex: 2 }}>
             <div className={styles.heroEditorial}>
-              <span className={styles.heroEyebrow}>A NEW WORLD OF BL &amp; GAY MANGA</span>
+              <span className={styles.heroEyebrow}>GAY &bull; MANGA &bull; MANHWA &bull; HENTAI</span>
               <h1 className={styles.heroHeadline}>
-                Love has no boundaries. Neither do our stories.
+                BL Manga, Manhwa &amp; Hentai
               </h1>
-              <p className={styles.heroSubheadline}>
-                Your world. Your stories. Your kind of love.
-              </p>
               <p className={styles.heroDescription}>
-                Discover captivating BL, gay romance, fantasy, passion and unforgettable characters. Find the stories you&apos;ve been looking for.
+                Read gay romance, fantasy, and adult stories in one place.
               </p>
               <div className={styles.heroCtaRow}>
                 <button
@@ -119,6 +118,15 @@ export const Home: React.FC = () => {
                 >
                   Read EroticScan <ChevronRight size={16} aria-hidden="true" />
                 </button>
+                <a
+                  href={BRAND.discordUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={styles.heroDiscordBtn}
+                >
+                  <DiscordIcon size={17} />
+                  <span>Join Discord</span>
+                </a>
               </div>
             </div>
           </div>
@@ -178,6 +186,9 @@ export const Home: React.FC = () => {
 
           {/* 5. Latest Updates */}
           <LatestUpdatesSection />
+
+          {/* Official Discord Community Highlight */}
+          <DiscordCommunityBanner />
 
           {/* Below-the-fold discovery sections defer fetching until scrolled near viewport */}
           <DeferredSection minHeight={260}>

@@ -219,6 +219,35 @@
 
 .heroCtaRow {
   margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.heroDiscordBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(88, 101, 242, 0.72);
+  background: rgba(88, 101, 242, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(88, 101, 242, 0.28);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.heroDiscordBtn:hover {
+  background: #5865F2;
+  border-color: #5865F2;
+  transform: translateY(-1px);
 }
 
 .heroCtaBtn {

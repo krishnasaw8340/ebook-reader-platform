@@ -8,6 +8,8 @@ import { libraryService, type AppNotificationItem } from '../../services/library
 import { STALE_TIMES } from '../../lib/queryClient';
 import { queryKeys } from '../../lib/queryKeys';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { DiscordIcon } from '../common/DiscordIcon';
+import { BRAND } from '../../config/brand';
 import styles from './Layout.module.css';
 
 export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearchTrigger }) => {
@@ -249,6 +251,19 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                 <Search size={18} />
               </button>
 
+              {/* Discord Community Button — always visible */}
+              <a
+                href={BRAND.discordUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.discordNavBtn}
+                aria-label="Join our Discord community"
+                title="Join eroticScan on Discord"
+              >
+                <DiscordIcon size={16} />
+                <span className={styles.discordNavLabel}>Discord</span>
+              </a>
+
               {/* Wallet */}
               <div className={`${styles.walletPill} ${styles.desktopOnlyAction}`} onClick={() => navigate('/wallet')}>
                 <Coins className={styles.coinIcon} size={14} />
@@ -397,6 +412,16 @@ export const TopNavbar: React.FC<{ onSearchTrigger?: () => void }> = ({ onSearch
                       <div className={styles.profileItem} onClick={() => { setProfileOpen(false); navigate('/wallet'); }}>
                         <Coins size={14} /> My Coins ({wallet?.balance || 0})
                       </div>
+                      <a
+                        href={BRAND.discordUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.profileItem}
+                        onClick={() => setProfileOpen(false)}
+                        style={{ color: '#8b95ff', fontWeight: 600, textDecoration: 'none' }}
+                      >
+                        <DiscordIcon size={14} /> Join Discord Community
+                      </a>
                       {isAdmin && (
                         <div className={styles.profileItem} onClick={() => { setProfileOpen(false); navigate('/admin'); }} style={{ color: 'var(--color-brand-primary)', fontWeight: 600 }}>
                           <Shield size={14} /> Admin Portal

@@ -1,0 +1,219 @@
+.section {
+  margin: 28px 0 36px;
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(88, 101, 242, 0.42);
+  background:
+    radial-gradient(circle at 88% 18%, rgba(88, 101, 242, 0.28), transparent 46%),
+    radial-gradient(circle at 10% 85%, rgba(233, 30, 99, 0.2), transparent 45%),
+    linear-gradient(135deg, rgba(24, 22, 42, 0.96) 0%, rgba(16, 15, 28, 0.98) 100%);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+:global([data-theme="light"]) .card {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(88, 101, 242, 0.16), transparent 46%),
+    radial-gradient(circle at 10% 85%, rgba(233, 30, 99, 0.12), transparent 45%),
+    linear-gradient(135deg, #f4f5ff 0%, #fff5f9 100%);
+  border-color: rgba(88, 101, 242, 0.32);
+  box-shadow: 0 12px 28px rgba(88, 101, 242, 0.12);
+}
+
+.identityCol {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.logoBadge {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  padding: 6px;
+  background: rgba(15, 14, 26, 0.85);
+  border: 2px solid rgba(88, 101, 242, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 22px rgba(88, 101, 242, 0.28);
+}
+
+:global([data-theme="light"]) .logoBadge {
+  background: #ffffff;
+}
+
+.logoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.discordCornerDot {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #5865F2;
+  color: #ffffff;
+  border: 2px solid #16152a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(88, 101, 242, 0.45);
+}
+
+:global([data-theme="light"]) .discordCornerDot {
+  border-color: #ffffff;
+}
+
+.copyWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8b95ff;
+}
+
+:global([data-theme="light"]) .eyebrow {
+  color: #4752c4;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+}
+
+:global([data-theme="light"]) .heading {
+  color: #16152a;
+}
+
+.description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d2d4e6;
+  max-width: 560px;
+}
+
+:global([data-theme="light"]) .description {
+  color: #3f425a;
+}
+
+.channelGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.channelPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #e6e8ff;
+  background: rgba(88, 101, 242, 0.16);
+  border: 1px solid rgba(88, 101, 242, 0.34);
+  white-space: nowrap;
+}
+
+:global([data-theme="light"]) .channelPill {
+  color: #3640a8;
+  background: rgba(88, 101, 242, 0.1);
+  border-color: rgba(88, 101, 242, 0.28);
+}
+
+.ctaCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.joinBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  background: #5865F2;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(88, 101, 242, 0.42);
+  transition: background-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+  white-space: nowrap;
+}
+
+.joinBtn:hover {
+  background: #4752c4;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(88, 101, 242, 0.52);
+}
+
+.inviteHint {
+  font-size: 11.5px;
+  color: #b4b7d6;
+  font-family: monospace;
+}
+
+:global([data-theme="light"]) .inviteHint {
+  color: #5a5d7a;
+}
+
+@media (min-width: 820px) {
+  .card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 32px;
+    gap: 28px;
+  }
+
+  .logoBadge {
+    width: 82px;
+    height: 82px;
+  }
+
+  .heading {
+    font-size: 25px;
+  }
+
+  .ctaCol {
+    align-items: center;
+  }
+}

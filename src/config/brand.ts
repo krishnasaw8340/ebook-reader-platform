@@ -6,11 +6,11 @@ export const BRAND = {
   ogImageUrl: 'https://eroticscans.org/og-image.png',
   logoIconUrl: 'https://eroticscans.org/android-chrome-512x512.png',
 
-  positioning: 'A NEW WORLD OF BL & GAY MANGA',
+  positioning: 'GAY · MANGA · MANHWA · HENTAI',
 
-  tagline: 'Your world. Your stories. Your kind of love.',
+  tagline: 'Read gay romance, fantasy, and adult stories in one place.',
 
-  heroHeadline: 'Love has no boundaries. Neither do our stories.',
+  heroHeadline: 'BL Manga, Manhwa & Hentai.',
 
   shortDescription:
     'Discover captivating BL manga, gay romance, LGBTQ+ webtoons, fantasy, drama and unforgettable characters on eroticScan.',

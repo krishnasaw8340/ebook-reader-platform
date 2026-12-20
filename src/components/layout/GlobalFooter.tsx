@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import { BRAND } from '../../config/brand';
+import { DiscordIcon } from '../common/DiscordIcon';
 import styles from './Layout.module.css';
 
 interface FooterGroup {
@@ -90,16 +91,18 @@ export const GlobalFooter: React.FC = () => {
                 {BRAND.supportEmail}
               </a>
             </p>
-            <p className={styles.footerDesc} style={{ marginTop: 4 }}>
+            <div style={{ marginTop: 12 }}>
               <a
                 href={BRAND.discordUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: 'var(--color-text-secondary)' }}
+                className={styles.discordNavBtn}
+                style={{ padding: '0 14px', height: 34 }}
               >
-                Discord Community
+                <DiscordIcon size={15} />
+                <span>Join Discord Community</span>
               </a>
-            </p>
+            </div>
           </div>
 
           {FOOTER_GROUPS.map((group) => {

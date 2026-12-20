@@ -220,6 +220,46 @@
   text-align: center;
 }
 
+/* Discord Community Pill Button */
+.discordNavBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: var(--radius-full);
+  background: #5865F2;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(88, 101, 242, 0.35);
+  transition: background-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.discordNavBtn:hover {
+  background: #4752c4;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(88, 101, 242, 0.45);
+}
+
+.discordNavLabel {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .discordNavBtn {
+    padding: 0 12px;
+  }
+  .discordNavLabel {
+    display: inline;
+  }
+}
+
 /* Wallet Pill */
 .walletPill {
   display: flex;
