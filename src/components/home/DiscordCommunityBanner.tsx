@@ -1,17 +1,8 @@
 import React from 'react';
-import { Hash, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { BRAND } from '../../config/brand';
 import { DiscordIcon } from '../common/DiscordIcon';
 import styles from './DiscordCommunityBanner.module.css';
-
-const COMMUNITY_CHANNELS = [
-  'announcements',
-  'new-series',
-  'series-suggestion',
-  'buy-coin',
-  'website-status',
-  'general',
-];
 
 export const DiscordCommunityBanner: React.FC = () => {
   return (
@@ -41,14 +32,6 @@ export const DiscordCommunityBanner: React.FC = () => {
             <p className={styles.description}>
               Our main hub for new series alerts, announcements, coin support tickets, series suggestions, site status updates, and community chat.
             </p>
-            <div className={styles.channelGrid} aria-label="Featured Discord channels">
-              {COMMUNITY_CHANNELS.map((channel) => (
-                <span key={channel} className={styles.channelPill}>
-                  <Hash size={11} aria-hidden="true" />
-                  {channel}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
 
@@ -63,7 +46,6 @@ export const DiscordCommunityBanner: React.FC = () => {
             <span>Join Discord Server</span>
             <ExternalLink size={14} aria-hidden="true" />
           </a>
-          <span className={styles.inviteHint}>{BRAND.discordLabel}</span>
         </div>
       </div>
     </section>
