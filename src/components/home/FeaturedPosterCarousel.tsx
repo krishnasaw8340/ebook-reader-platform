@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { Book } from '../../types';
 import { getFallbackCoverUrl } from '../../utils/coverUtils';
 import styles from './FeaturedPosterCarousel.module.css';
@@ -28,6 +28,7 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
   infiniteLoop = true,
   autoStart = true,
 }) => {
+  const navigate = useNavigate();
   const trackRef = useRef<HTMLDivElement>(null);
   const firstPrimaryRef = useRef<HTMLAnchorElement | null>(null);
   const firstDuplicateRef = useRef<HTMLElement | null>(null);
@@ -243,6 +244,7 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
   const handleCardActivate = (book: Book) => {
     if (dragRef.current.hasDragged) return;
     onReadBook(book);
+    navigate(`/book/${book.slug || book.id}`);
   };
 
   const repeatCount = !infiniteLoop
