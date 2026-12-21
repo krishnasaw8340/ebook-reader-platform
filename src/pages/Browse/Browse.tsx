@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Search, Compass, SlidersHorizontal, LayoutGrid, List, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { catalogService, type DiscoveryCategoryItem } from '../../services/catalogService';
 import { bookService } from '../../services/bookService';
 import { homeService } from '../../services/homeService';
@@ -224,93 +224,39 @@ export const Browse: React.FC = () => {
         />
 
         <div className={styles.pageHeader}>
-          <h1>{genreDisplayName ? `${genreDisplayName} Stories` : 'Explore Stories'}</h1>
-          <p className={styles.subtitle}>
-            Filter published BL, gay romance, manga and webtoons by database genres, story tropes and reading moods.
-          </p>
+          <div className={styles.headerText}>
+            <h1>{genreDisplayName ? `${genreDisplayName} Stories` : 'Explore Stories'}</h1>
+            <p className={styles.subtitle}>
+              Browse published BL manga, manhwa, and adult stories by genre, trope, and mood.
+            </p>
+          </div>
+          <span className={styles.totalPill}>
+            {meta.total} {meta.total === 1 ? 'Story' : 'Stories'}
+          </span>
         </div>
 
-        <div className={styles.searchBar}>
-          <Search size={16} className={styles.searchIcon} />
-          <input
-            type="text"
-            placeholder="Search titles or descriptions..."
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-            className={styles.searchInput}
-          />
-          {query && (
-            <button className={styles.searchClear} onClick={() => { setQuery(''); setPage(1); }} aria-label="Clear search">
-              ×
-            </button>
-          )}
-        </div>
-
-        {/* Database-driven Genres */}
-        {genresList.length > 0 && (
-          <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by genre">
-            {genresList.map((genre) => {
-              const active = selectedGenres.includes(genre.slug);
-              return (
-                <button
-                  key={genre.id}
-                  type="button"
-                  className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
-                  onClick={() => toggleSelection(genre.slug, setSelectedGenres, 'GENRE_SELECT', genre)}
-                >
-                  {genre.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Database-driven Story Tropes */}
-        {tropesList.length > 0 && (
-          <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by story trope">
-            {tropesList.map((trope) => {
-              const active = selectedTropes.includes(trope.slug);
-              return (
-                <button
-                  key={trope.id}
-                  type="button"
-                  className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
-                  onClick={() => toggleSelection(trope.slug, setSelectedTropes, 'TROPE_SELECT', trope)}
-                >
-                  {trope.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Database-driven Reading Moods */}
-        {moodsList.length > 0 && (
-          <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by reading mood">
-            {moodsList.map((mood) => {
-              const active = selectedMoods.includes(mood.slug);
-              return (
-                <button
-                  key={mood.id}
-                  type="button"
-                  className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
-                  onClick={() => toggleSelection(mood.slug, setSelectedMoods, 'MOOD_SELECT', mood)}
-                >
-                  {mood.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <div className={styles.controlsRow}>
-          <div className={styles.statusFilters}>
-            {hasActiveFilters && (
-              <button type="button" className={styles.statusChip} onClick={handleResetFilters}>
-                Clear Filters
+        {/* Unified Search, Sort & View Toolbar */}
+        <div className={styles.toolbar}>
+          <div className={styles.searchBar}>
+            <Search size={16} className={styles.searchIcon} />
+            <input
+              type="text"
+              placeholder="Search titles or descriptions..."
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              className={styles.searchInput}
+            />
+            {query && (
+              <button
+                type="button"
+                className={styles.searchClear}
+                onClick={() => { setQuery(''); setPage(1); }}
+                aria-label="Clear search"
+              >
+                ×
               </button>
             )}
           </div>
@@ -335,12 +281,13 @@ export const Browse: React.FC = () => {
               </select>
             </div>
 
-            <div className={styles.viewToggle}>
+            <div className={styles.viewToggle} role="group" aria-label="View layout">
               <button
                 type="button"
                 className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.viewBtnActive : ''}`}
                 onClick={() => setViewMode('grid')}
                 title="Grid View"
+                aria-pressed={viewMode === 'grid'}
               >
                 <LayoutGrid size={15} />
               </button>
@@ -349,6 +296,7 @@ export const Browse: React.FC = () => {
                 className={`${styles.viewBtn} ${viewMode === 'detailed' ? styles.viewBtnActive : ''}`}
                 onClick={() => setViewMode('detailed')}
                 title="List View"
+                aria-pressed={viewMode === 'detailed'}
               >
                 <List size={15} />
               </button>
@@ -356,52 +304,178 @@ export const Browse: React.FC = () => {
           </div>
         </div>
 
+        {/* Database-driven Filter Groups */}
+        {(genresList.length > 0 || tropesList.length > 0 || moodsList.length > 0) && (
+          <div className={styles.filterPanel}>
+            {genresList.length > 0 && (
+              <div className={styles.filterGroup}>
+                <span className={styles.filterLabel}>Genres</span>
+                <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by genre">
+                  {genresList.map((genre) => {
+                    const active = selectedGenres.includes(genre.slug);
+                    return (
+                      <button
+                        key={genre.id}
+                        type="button"
+                        className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
+                        onClick={() => toggleSelection(genre.slug, setSelectedGenres, 'GENRE_SELECT', genre)}
+                      >
+                        {genre.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tropesList.length > 0 && (
+              <div className={styles.filterGroup}>
+                <span className={styles.filterLabel}>Tropes</span>
+                <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by story trope">
+                  {tropesList.map((trope) => {
+                    const active = selectedTropes.includes(trope.slug);
+                    return (
+                      <button
+                        key={trope.id}
+                        type="button"
+                        className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
+                        onClick={() => toggleSelection(trope.slug, setSelectedTropes, 'TROPE_SELECT', trope)}
+                      >
+                        {trope.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {moodsList.length > 0 && (
+              <div className={styles.filterGroup}>
+                <span className={styles.filterLabel}>Moods</span>
+                <div className={`${styles.genresRow} no-scrollbar`} aria-label="Filter by reading mood">
+                  {moodsList.map((mood) => {
+                    const active = selectedMoods.includes(mood.slug);
+                    return (
+                      <button
+                        key={mood.id}
+                        type="button"
+                        className={`${styles.genreTab} ${active ? styles.genreActive : ''}`}
+                        onClick={() => toggleSelection(mood.slug, setSelectedMoods, 'MOOD_SELECT', mood)}
+                      >
+                        {mood.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className={styles.resultsBar}>
-          Showing <strong>{books.length}</strong> of <strong>{meta.total}</strong> published {meta.total === 1 ? 'story' : 'stories'}
+          <span>
+            Showing <strong>{books.length}</strong> of <strong>{meta.total}</strong> published {meta.total === 1 ? 'story' : 'stories'}
+          </span>
+          {hasActiveFilters && (
+            <button type="button" className={styles.clearFiltersBtn} onClick={handleResetFilters}>
+              Clear Filters
+            </button>
+          )}
         </div>
 
         {loading ? (
           <div className={styles.gridContainer}>
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="skeleton-pulse" style={{ aspectRatio: '2 / 3', borderRadius: 12 }} />
+              <div key={i} className={`skeleton-pulse ${styles.skeletonCard}`} />
             ))}
           </div>
         ) : books.length > 0 ? (
           <>
-            <div className={viewMode === 'grid' ? styles.gridContainer : styles.listContainer}>
-              {books.map((book) => (
-                <BookCard
-                  key={book.id}
-                  to={`/book/${book.slug || book.id}`}
-                  series={{
-                    id: book.id,
-                    title: book.title,
-                    slug: book.slug,
-                    description: book.description ?? null,
-                    status: book.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING',
-                    cover_image: book.coverUrl || book.cover_image || '',
-                    created_at: book.created_at || '',
-                  }}
-                />
-              ))}
-            </div>
+            {viewMode === 'grid' ? (
+              <div className={styles.gridContainer}>
+                {books.map((book) => (
+                  <BookCard
+                    key={book.id}
+                    to={`/book/${book.slug || book.id}`}
+                    series={{
+                      id: book.id,
+                      title: book.title,
+                      slug: book.slug,
+                      description: book.description ?? null,
+                      status: book.status === 'PUBLISHED' ? 'PUBLISHED' : 'ONGOING',
+                      cover_image: book.coverUrl || book.cover_image || '',
+                      coverThumbnailUrl: book.thumbnailImage || book.thumbnail_image || null,
+                      created_at: book.created_at || '',
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className={styles.listContainer}>
+                {books.map((book) => {
+                  const thumb =
+                    book.thumbnailImage ||
+                    book.thumbnail_image ||
+                    book.coverUrl ||
+                    book.cover_image ||
+                    '';
+                  const href = `/book/${book.slug || book.id}`;
+                  return (
+                    <Link
+                      key={book.id}
+                      to={href}
+                      className={styles.listCard}
+                    >
+                      <div className={styles.listThumbWrap}>
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={book.title}
+                            className={styles.listThumb}
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className={styles.listThumbFallback}>No Cover</div>
+                        )}
+                      </div>
+                      <div className={styles.listBody}>
+                        <div className={styles.listTitleRow}>
+                          <h3 className={styles.listTitle}>{book.title}</h3>
+                          <span className={styles.listStatusBadge}>
+                            {book.status || 'PUBLISHED'}
+                          </span>
+                        </div>
+                        <p className={styles.listDesc}>
+                          {book.description || 'Explore this story and read the latest chapters.'}
+                        </p>
+                        <div className={styles.listMeta}>
+                          {(book.genres || []).slice(0, 3).map((g) => (
+                            <span key={g} className={styles.listGenreTag}>{g}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
 
             {meta.totalPages > 1 && (
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 28 }}>
+              <div className={styles.paginationRow}>
                 <button
                   type="button"
-                  className={styles.statusChip}
+                  className={styles.pageBtn}
                   disabled={!meta.hasPrevPage}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                 >
                   <ChevronLeft size={14} /> Prev
                 </button>
-                <span style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
+                <span className={styles.pageIndicator}>
                   Page {meta.page} of {meta.totalPages}
                 </span>
                 <button
                   type="button"
-                  className={styles.statusChip}
+                  className={styles.pageBtn}
                   disabled={!meta.hasNextPage}
                   onClick={() => setPage((p) => p + 1)}
                 >
