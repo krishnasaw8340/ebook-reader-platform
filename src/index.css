@@ -193,3 +193,42 @@ input[type="range"]::-webkit-slider-thumb {
 .status-dot--completed { background-color: var(--color-status-info); }
 .status-dot--hiatus { background-color: var(--color-status-warning); }
 .status-dot--draft { background-color: var(--color-text-muted); }
+
+/* Global shimmer skeleton used across Home, Browse, Trending, Latest Chapters, Library */
+.skeleton-pulse {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: appSkeletonShimmer 1.4s ease-in-out infinite;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="light"] .skeleton-pulse {
+  background: linear-gradient(
+    90deg,
+    rgba(15, 23, 42, 0.05) 25%,
+    rgba(15, 23, 42, 0.11) 50%,
+    rgba(15, 23, 42, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  border-color: rgba(15, 23, 42, 0.06);
+}
+
+@keyframes appSkeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-pulse {
+    animation: none;
+  }
+}

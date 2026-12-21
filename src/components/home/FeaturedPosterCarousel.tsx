@@ -249,9 +249,7 @@ export const FeaturedPosterCarousel: React.FC<FeaturedPosterCarouselProps> = ({
 
   const repeatCount = !infiniteLoop
     ? 1
-    : books.length >= 6
-      ? 2
-      : Math.max(2, Math.ceil(12 / books.length));
+    : Math.max(2, Math.ceil(16 / books.length));
 
   const renderPosterCard = (book: Book, idx: number, copyIdx: number) => {
     const isDuplicate = copyIdx > 0;

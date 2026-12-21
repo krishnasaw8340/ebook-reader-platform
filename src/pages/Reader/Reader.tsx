@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '../../contexts/UserContext';
 import { useAuthStore } from '../../store/auth.store';
 import { Seo } from '../../components/common/Seo';
+import { AppLoader } from '../../components/common/AppLoader';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { chapterService } from '../../services/chapterService';
 import { homeService } from '../../services/homeService';
@@ -32,6 +33,7 @@ export const Reader: React.FC = () => {
     books, 
     bookSeries, 
     chapters, 
+    loading: catalogLoading,
     wallet, 
     unlockChapter, 
     isChapterUnlocked, 
@@ -80,8 +82,10 @@ export const Reader: React.FC = () => {
     : false;
 
   const [chapterPages, setChapterPages] = useState<Array<{ pageNumber: number; imageUrl: string; width?: number; height?: number }>>([]);
+  const [isLoadingPages, setIsLoadingPages] = useState(false);
   const [pagesLoadError, setPagesLoadError] = useState(false);
   const [authFailureStatus, setAuthFailureStatus] = useState<401 | 403 | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const {
     controlsVisible,
@@ -113,10 +117,16 @@ export const Reader: React.FC = () => {
     setPagesLoadError(false);
     setAuthFailureStatus(null);
     if (!chapter || isLocked || chapterPageCount === 0) {
+      setIsLoadingPages(false);
       return () => { cancelled = true; };
     }
 
-    const loadPages = async () => {
+    setIsLoadingPages(true);
+
+    const loadPages = async (isBackgroundRefresh = false) => {
+      if (!isBackgroundRefresh) {
+        setIsLoadingPages(true);
+      }
       try {
         const access = await chapterService.getPageAccess(chapter.id);
         if (cancelled) return;
@@ -127,7 +137,7 @@ export const Reader: React.FC = () => {
           setPagesLoadError(false);
           hasLoadedPages = true;
           const refreshInSeconds = Math.max((access.expiresIn ?? 600) - 60, 60);
-          refreshTimer = window.setTimeout(() => void loadPages(), refreshInSeconds * 1000);
+          refreshTimer = window.setTimeout(() => void loadPages(true), refreshInSeconds * 1000);
         }
       } catch (error: any) {
         console.error('[Reader] Failed to load chapter pages:', error);
@@ -138,17 +148,21 @@ export const Reader: React.FC = () => {
           }
           setPagesLoadError(true);
           if (hasLoadedPages && status !== 401 && status !== 403) {
-            refreshTimer = window.setTimeout(() => void loadPages(), 30_000);
+            refreshTimer = window.setTimeout(() => void loadPages(true), 30_000);
           }
+        }
+      } finally {
+        if (!cancelled && !isBackgroundRefresh) {
+          setIsLoadingPages(false);
         }
       }
     };
-    void loadPages();
+    void loadPages(false);
     return () => {
       cancelled = true;
       if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
     };
-  }, [chapter?.id, chapterPageCount, isLocked]);
+  }, [chapter?.id, chapterPageCount, isLocked, reloadNonce]);
 
   // Load progress if exists
   useEffect(() => {
@@ -245,6 +259,13 @@ export const Reader: React.FC = () => {
   }, [pageNum, chapterPages.length, isLocked]);
 
   if (!book || !chapter) {
+    if (catalogLoading) {
+      return (
+        <div className={`${styles.readerWrapper} ${styles[brightness]}`}>
+          <AppLoader variant="page" label="Loading chapter..." />
+        </div>
+      );
+    }
     return (
       <div className={styles.notFound}>
         <h3>Chapter or Book Not Found</h3>
@@ -252,6 +273,11 @@ export const Reader: React.FC = () => {
       </div>
     );
   }
+
+  // Never flash "No pages available" while pages are still being fetched
+  const showPagesLoader =
+    !pagesLoadError &&
+    (isLoadingPages || (chapterPageCount > 0 && chapterPages.length === 0));
 
   const handleUnlock = async () => {
     if (!isAuthenticated) {
@@ -467,7 +493,7 @@ export const Reader: React.FC = () => {
           <div className={styles.pagesContainer}>
             {chapterPages.length > 0 ? (
               <div className={styles.verticalStripWrapper}>
-                {chapterPages.map((page) => (
+                {chapterPages.map((page, idx) => (
                   <img
                     key={page.pageNumber}
                     ref={(element) => {
@@ -477,17 +503,43 @@ export const Reader: React.FC = () => {
                     data-page-number={page.pageNumber}
                     src={page.imageUrl}
                     alt={`Page ${page.pageNumber}`}
-                    loading="lazy"
+                    loading={idx < 2 ? 'eager' : 'lazy'}
                     decoding="async"
                     className={styles.chapterPageImage}
                     style={page.width && page.height ? { aspectRatio: `${page.width} / ${page.height}` } : undefined}
                   />
                 ))}
               </div>
+            ) : showPagesLoader ? (
+              <div
+                className={styles.pagesLoadingState}
+                aria-busy="true"
+                aria-live="polite"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className={styles.loadingHeader}>
+                  <div className={styles.loadingSpinner} />
+                  <p className={styles.loadingLabel}>
+                    Loading Chapter {chapter.chapter_no ?? chapter.chapterNumber}...
+                  </p>
+                </div>
+                <div className={styles.pageSkeleton} aria-hidden="true" />
+              </div>
             ) : (
               <div className={styles.contentUnavailable} onClick={(e) => e.stopPropagation()}>
-                <h3>{pagesLoadError ? 'Chapter pages unavailable' : 'No pages available (N/A)'}</h3>
-                {pagesLoadError && <p>Could not load the chapter pages. Please try again later.</p>}
+                <h3>{pagesLoadError ? 'Chapter pages unavailable' : 'No pages uploaded yet'}</h3>
+                {pagesLoadError && (
+                  <>
+                    <p>Could not load the chapter pages. Please try again.</p>
+                    <button
+                      type="button"
+                      className={styles.btnRetry}
+                      onClick={() => setReloadNonce((n) => n + 1)}
+                    >
+                      Retry
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>

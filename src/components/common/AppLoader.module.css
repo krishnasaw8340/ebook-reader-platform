@@ -1,0 +1,155 @@
+/* Global Top Progress Bar */
+.topBarTrack {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 1200;
+  pointer-events: none;
+  overflow: hidden;
+  background: transparent;
+}
+
+.topBarFill {
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, #e91e63 35%, #a855f7 65%, #38bdf8 100%);
+  box-shadow: 0 0 10px rgba(233, 30, 99, 0.65);
+  animation: topBarSlide 1.15s ease-in-out infinite;
+}
+
+@keyframes topBarSlide {
+  0% {
+    left: -40%;
+    width: 35%;
+  }
+  50% {
+    left: 35%;
+    width: 45%;
+  }
+  100% {
+    left: 105%;
+    width: 30%;
+  }
+}
+
+/* Full-page / Section Branded Loader */
+.pageLoader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 55vh;
+  width: 100%;
+  padding: 40px 20px;
+  gap: 14px;
+}
+
+.sectionLoader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  width: 100%;
+  padding: 24px 16px;
+  gap: 10px;
+}
+
+.spinnerWrap {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinnerWrapSmall {
+  width: 30px;
+  height: 30px;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top-color: var(--color-brand-primary, #e91e63);
+  border-right-color: rgba(168, 85, 247, 0.8);
+  animation: appSpin 0.85s linear infinite;
+}
+
+:global([data-theme="light"]) .ring {
+  border-color: rgba(15, 23, 42, 0.1);
+  border-top-color: var(--color-brand-primary, #e91e63);
+  border-right-color: rgba(168, 85, 247, 0.8);
+}
+
+.brandIcon {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  animation: appLogoPulse 1.5s ease-in-out infinite;
+}
+
+.label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* Homepage Hero Poster Carousel Skeleton */
+.heroSkeletonRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 18px;
+  overflow: hidden;
+  padding: 12px 0 24px;
+  width: 100%;
+}
+
+.heroSkeletonCard {
+  flex: 0 0 148px;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+}
+
+@media (min-width: 768px) {
+  .heroSkeletonCard {
+    flex: 0 0 185px;
+    border-radius: 14px;
+  }
+}
+
+@keyframes appSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes appLogoPulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topBarFill,
+  .ring,
+  .brandIcon {
+    animation: none;
+  }
+}

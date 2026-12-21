@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useParam
 import { TopNavbar } from './components/layout/TopNavbar';
 import { BottomNavigation } from './components/layout/BottomNavigation';
 import { GlobalFooter } from './components/layout/GlobalFooter';
+import { GlobalLoadingBar } from './components/common/GlobalLoadingBar';
 
 // Reader Pages
 import { Home } from './pages/Home/Home';
@@ -88,6 +89,7 @@ const AppContent: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <GlobalLoadingBar />
       {/* Conditionally show top nav for reader-facing application */}
       {!isImmersive && <TopNavbar />}
 

@@ -18,6 +18,7 @@ import { AnimatedMangaBackground } from '../../components/common/AnimatedMangaBa
 import { FeaturedPosterCarousel } from '../../components/home/FeaturedPosterCarousel';
 import { DiscordCommunityBanner } from '../../components/home/DiscordCommunityBanner';
 import { DiscordIcon } from '../../components/common/DiscordIcon';
+import { AppLoader } from '../../components/common/AppLoader';
 import {
   DeferredSection,
   FeaturedSeriesSection,
@@ -133,8 +134,12 @@ export const Home: React.FC = () => {
         )}
 
         {/* Horizontal Featured Poster Carousel inside the atmospheric zone */}
-        {!searchFilteredSeries && !loading && heroBooks.length > 0 && (
-          <FeaturedPosterCarousel books={heroBooks} onReadBook={handleHeroRead} />
+        {!searchFilteredSeries && (
+          loading && heroBooks.length === 0 ? (
+            <AppLoader variant="hero" />
+          ) : heroBooks.length > 0 ? (
+            <FeaturedPosterCarousel books={heroBooks} onReadBook={handleHeroRead} />
+          ) : null
         )}
       </div>
 

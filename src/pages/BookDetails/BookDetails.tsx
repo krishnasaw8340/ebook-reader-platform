@@ -24,6 +24,7 @@ import { libraryService, type BookReadingStatusType } from '../../services/libra
 import { BookCard } from '../../components/common/BookCard';
 import { Breadcrumbs } from '../../components/common/Breadcrumbs';
 import { Seo } from '../../components/common/Seo';
+import { AppLoader } from '../../components/common/AppLoader';
 import { buildBookJsonLd, buildBreadcrumbJsonLd } from '../../lib/seo';
 import { RechargeModal } from '../../components/common/RechargeModal';
 import { getSeriesCover, getFallbackCoverUrl } from '../../utils/coverUtils';
@@ -36,6 +37,7 @@ export const BookDetails: React.FC = () => {
     bookSeries, 
     books, 
     chapters, 
+    loading: catalogLoading,
     userLibrary, 
     toggleBookmark, 
     readingProgress, 
@@ -102,6 +104,9 @@ export const BookDetails: React.FC = () => {
   }, [matchedBook?.id, matchedBookSeriesId]);
 
   if (!series && !matchedBook) {
+    if (catalogLoading) {
+      return <AppLoader variant="page" label="Loading book..." />;
+    }
     return (
       <div className={styles.notFound}>
         <h3>Book Not Found</h3>
